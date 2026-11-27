@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BabyLogLite · SBOM</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 18px/1.45 "Segoe UI", system-ui, sans-serif;
+      --ink: #14213b;
+      --muted: #4c5b72;
+      --line: #dbe3ee;
+      --blue: #244eb8;
+      --standard: #536585;
+      --chiseled: #3562d2;
+      --extra: #168072;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: #f3f6fb; }
+    header { background: #fff; border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 1330px; margin: auto; padding-inline: clamp(16px, 4.2vw, 64px); }
+    .masthead { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; flex-wrap: wrap; padding-block: 1.25rem 1rem; }
+    .brand { font-size: 1.25rem; font-weight: 750; letter-spacing: -.025em; }
+    .release { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+    .release select { padding-block: .3rem; }
+    .context { color: var(--muted); margin: 0; }
+    .tabs { display: flex; gap: clamp(.75rem, 4vw, 2.25rem); overflow-x: auto; }
+    .tabs a { padding: .6rem 0 .75rem; border-bottom: 4px solid transparent; color: var(--muted); font-size: 1.12rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
+    .tabs a[aria-current] { border-color: var(--blue); color: var(--blue); }
+    :focus-visible { outline: 3px solid #3562d2; outline-offset: 3px; }
+    main { padding-block: clamp(1.4rem, 4vw, 3rem); }
+    h1, h2, p { margin-top: 0; }
+    h1 { font-size: clamp(2.15rem, 5vw, 3.55rem); line-height: 1.04; letter-spacing: -.045em; margin-bottom: .6rem; }
+    h2 { font-size: 1.4rem; letter-spacing: -.025em; line-height: 1.2; margin-bottom: 1.2rem; }
+    .subtitle { font-size: 1.12rem; color: var(--muted); margin-bottom: 1.65rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: clamp(1rem, 2.5vw, 1.75rem); }
+    .chart-row + .chart-row { margin-top: 1.1rem; }
+    .chart-label { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: .35rem; font-weight: 650; }
+    .chart-value { font-size: 1.52rem; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .track { height: .55rem; display: flex; border-radius: 6px; background: #e9eff7; overflow: hidden; }
+    .fill { height: 100%; display: block; background: var(--bar); }
+    .standard { --bar: var(--standard); }
+    .chiseled { --bar: var(--chiseled); }
+    .chiseled-extra { --bar: var(--extra); }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-bottom: .9rem; }
+    .controls > * { max-width: 100%; }
+    select, input, .button, button {
+      color: var(--ink); background: #fff; border: 1px solid #aebcd0; border-radius: 8px;
+      padding: .6rem .8rem; font: inherit;
+    }
+    select { appearance: none; padding-right: 2.3rem; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: right 1.05rem center, right .78rem center; background-size: .28rem .28rem; background-repeat: no-repeat; }
+    input[type=search] { flex: 1 1 11rem; }
+    a { color: var(--blue); }
+    .button, button { cursor: pointer; font-weight: 650; text-decoration: none; }
+    .button.primary { background: var(--blue); border-color: var(--blue); color: white; }
+    .button { display: inline-block; }
+    .button:hover, button:hover { filter: brightness(.95); }
+    .button-row { margin-top: 1.25rem; }
+    .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    table th, table td { padding: .7rem .85rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    thead th { background: #edf2f9; white-space: nowrap; }
+    tbody th { font-weight: 650; overflow-wrap: anywhere; }
+    td { overflow-wrap: anywhere; }
+    .wide th[scope=row] { min-width: 12rem; }
+    .version { font-variant-numeric: tabular-nums; }
+    .absent { color: var(--muted); }
+    .count { color: var(--muted); margin: 0 0 .65rem; }
+    .findings-chart { margin-bottom: 1.2rem; }
+    .findings-chart .track { height: .7rem; }
+    .severity-key { display: flex; flex-wrap: wrap; gap: .4rem 1rem; list-style: none; padding: 0; margin: .85rem 0 0; }
+    .severity-key li { display: flex; align-items: center; gap: .35rem; }
+    .severity-key li::before { content: ""; width: .7rem; height: .7rem; border-radius: 2px; background: var(--bar); }
+    .critical { --bar: #8d244f; }
+    .high { --bar: #bc4036; }
+    .medium { --bar: #aa650f; }
+    .low { --bar: #4473bb; }
+    .unknown { --bar: #687385; }
+    .severity { color: var(--bar); font-weight: 700; }
+    .scan-heading { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.4fr); gap: 1rem 2rem; align-items: start; }
+    .document-summary { margin: 0 0 1rem; padding: .75rem 1rem; }
+    .document-summary summary { display: list-item; overflow-wrap: anywhere; }
+    .document-summary summary span { color: var(--muted); font-weight: 400; }
+    .inspector { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1rem; align-items: start; }
+    .inspector .panel { padding: 1rem; }
+    .component-list { list-style: none; margin: 0; padding: 0 .4rem 0 0; max-height: 58vh; overflow: auto; }
+    .component-list li + li { margin-top: .25rem; }
+    .component-list button { width: 100%; text-align: left; border-color: transparent; overflow-wrap: anywhere; }
+    .component-list button[aria-pressed="true"] { background: #eaf0ff; border-color: #b8caf1; color: var(--blue); }
+    .component-list button span { display: block; color: var(--muted); font-weight: 400; }
+    .component-detail h2 { overflow-wrap: anywhere; }
+    .component-detail h2 span { display: block; margin-top: .3rem; color: var(--muted); font-weight: 400; }
+    .component-detail details { border-top: 1px solid var(--line); padding-block: .65rem; }
+    .component-detail details:last-child { padding-bottom: 0; }
+    summary { cursor: pointer; font-weight: 650; }
+    .record-fields { display: grid; grid-template-columns: minmax(6.5rem, 26%) minmax(0, 1fr); gap: .55rem 1rem; margin: .9rem 0; }
+    .record-fields dt { font-weight: 650; overflow-wrap: anywhere; }
+    .record-fields dd { margin: 0; overflow-wrap: anywhere; }
+    .record-fields ul { margin: 0; padding-left: 1.15rem; }
+    .record-fields code { font-size: .9rem; }
+    #graph-title { font-size: clamp(2rem, 4vw, 2.8rem); }
+    #grafo-sbom .subtitle { margin-bottom: 1rem; }
+    #grafo-sbom .controls { touch-action: manipulation; }
+    .graph-controls select { min-width: 0; }
+    #graph-component { flex: 1 1 15rem; }
+    .graph-controls button { margin-left: auto; }
+    .graph-controls button[aria-pressed="true"] { background: #eaf0ff; border-color: #b8caf1; color: var(--blue); }
+    .graph-toolbar { gap: .4rem; margin-bottom: .65rem; }
+    .graph-toolbar button { min-height: 42px; padding: .35rem .65rem; font-size: .86rem; }
+    .graph-toolbar button:disabled { cursor: default; color: var(--muted); opacity: .55; }
+    .graph-toolbar .graph-zoom-button { min-width: 42px; font-size: 1.12rem; }
+    #graph-count { margin: 0 0 0 auto; font-size: .9rem; }
+    #graph-scale { min-width: 3.45rem; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .graph-frame {
+      position: relative; height: clamp(300px, calc(100dvh - 23.5rem), 620px);
+      overflow: clip; border: 1px solid var(--line); border-radius: 14px;
+      background: #f9fbff radial-gradient(#cdd8e8 1px, transparent 1px) 0 0 / 18px 18px;
+      cursor: grab; touch-action: none; user-select: none;
+    }
+    .graph-frame.is-dragging, .graph-frame.is-dragging .graph-node { cursor: grabbing; }
+    .graph-stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .graph-minimap {
+      position: absolute; right: .6rem; bottom: .6rem; width: clamp(112px, 16vw, 160px); padding: 0;
+      overflow: hidden; background: #f9fbfff5; cursor: crosshair; box-shadow: 0 2px 8px #14213b20;
+    }
+    .graph-minimap canvas { display: block; width: 100%; height: auto; }
+    .graph-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .graph-column { position: absolute; margin: 0; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .graph-node {
+      position: absolute; display: grid; align-content: center; gap: .15rem; padding: .35rem .6rem;
+      text-align: left; line-height: 1.2; font-size: .9rem; box-shadow: 0 2px 4px #14213b0d;
+    }
+    .graph-node span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .graph-node > span:first-child {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+      white-space: normal; overflow-wrap: anywhere;
+    }
+    .graph-node small { color: var(--muted); font-weight: 400; }
+    .graph-node.graph-neighbor { border-color: #829cda; background: #f3f7ff; }
+    .graph-node[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .graph-node[aria-pressed="true"] small { color: #e0eaff; }
+    .graph-selection { margin-top: 1rem; }
+    .graph-selection h2 { margin-bottom: .35rem; overflow-wrap: anywhere; }
+    .graph-selection p { margin: .25rem 0 0; overflow-wrap: anywhere; }
+    pre { background: #edf2f9; padding: .8rem; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+    .empty { padding: 1rem; margin: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    [hidden] { display: none !important; }
+    @media (max-width: 700px) {
+      .grid, .scan-heading, .inspector { grid-template-columns: 1fr; }
+      .tabs a { font-size: 1rem; }
+      .masthead { padding-block: .7rem; }
+      .component-list { max-height: 14rem; }
+      .graph-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+      .graph-controls input, #graph-component { grid-column: 1 / -1; width: 100%; }
+      .graph-controls button { margin-left: 0; font-size: .86rem; padding-inline: .65rem; }
+      #graph-count { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="masthead">
+        <div class="release"><label class="brand" for="release">BabyLogLite</label><select id="release" aria-label="Release BabyLogLite"></select></div>
+        <p class="context" id="release-context"></p>
+      </div>
+      <nav class="tabs" aria-label="Sezioni">
+        <a href="#immagini">Immagini</a>
+        <a href="#sbom">SBOM</a>
+        <a id="scan-link" href="#vulnerabilita">Vulnerabilità</a>
+        <a href="#dentro-sbom">Dentro la SBOM</a>
+        <a href="#grafo-sbom">Grafo SBOM</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="immagini" aria-labelledby="images-title">
+      <h1 id="images-title">Confronto immagini</h1>
+      <p id="images-subtitle" class="subtitle">Stesso publish di BabyLogLite, immagini di base a confronto.</p>
+      <div class="grid" id="image-charts"></div>
+      <div class="button-row"><a class="button primary" href="#sbom">Confronta i pacchetti</a></div>
+    </section>
+    <section id="sbom" aria-labelledby="sbom-title" hidden>
+      <h1 id="sbom-title">SBOM</h1>
+      <p class="subtitle" id="bom-description">Pacchetti con PURL e versioni rilevate nelle immagini</p>
+      <div class="controls">
+        <select id="inventory" aria-label="Inventario" aria-describedby="bom-description">
+          <option value="matrix">Confronto immagini</option>
+        </select>
+        <select id="difference" aria-label="Filtro confronto">
+          <option value="different">Solo differenze</option>
+          <option value="all">Tutti i pacchetti</option>
+          <option value="shared">Stessa versione in tutte</option>
+        </select>
+        <input type="search" id="bom-search" aria-label="Cerca componente" placeholder="Cerca componente">
+        <button id="bom-download" hidden>Scarica SBOM</button>
+      </div>
+      <p class="count" id="bom-count" role="status"></p>
+      <div class="table-wrap" id="bom-table"></div>
+    </section>
+    <section id="vulnerabilita" aria-labelledby="scan-title" hidden>
+      <div class="scan-heading">
+        <div>
+          <h1 id="scan-title">Vulnerabilità</h1>
+          <p class="subtitle" id="scan-date"></p>
+        </div>
+        <div class="panel findings-chart" id="findings-chart"></div>
+      </div>
+      <div class="controls">
+        <select id="scan-image" aria-label="Filtra per fonte">
+          <option value="all">Tutti i report</option>
+        </select>
+        <select id="scan-severity" aria-label="Filtra per gravità">
+          <option value="all">Tutte le gravità</option>
+        </select>
+        <input type="search" id="scan-search" aria-label="Cerca advisory o pacchetto" placeholder="Cerca CVE o pacchetto">
+        <button id="scan-download" hidden>Scarica report</button>
+      </div>
+      <p class="count" id="scan-count" role="status"></p>
+      <div class="table-wrap" id="scan-table"></div>
+    </section>
+    <section id="dentro-sbom" aria-labelledby="detail-title" hidden>
+      <h1 id="detail-title">Dentro la SBOM</h1>
+      <div class="controls">
+        <select id="detail-view" aria-label="Tipo di SBOM">
+          <option value="app">Applicazione</option>
+          <option value="image">Immagine</option>
+          <option value="merged">Unificata</option>
+        </select>
+        <select id="detail-image" aria-label="Variante immagine" hidden></select>
+        <button id="detail-download">Scarica documento JSON</button>
+      </div>
+      <details class="panel document-summary" id="detail-document"></details>
+      <div class="controls">
+        <input type="search" id="detail-search" aria-label="Cerca nome, versione o PURL" placeholder="Cerca nome, versione o PURL">
+        <select id="detail-origin" aria-label="Origine del componente" hidden>
+          <option value="all">Tutte le origini</option>
+          <option value="app">Solo applicazione</option>
+          <option value="image">Solo immagine</option>
+          <option value="both">In entrambe</option>
+        </select>
+        <select id="detail-kind" aria-label="Tipo di componente"></select>
+      </div>
+      <div class="inspector">
+        <div class="panel">
+          <p class="count" id="detail-count" role="status"></p>
+          <ul class="component-list" id="detail-list" aria-label="Componenti SBOM"></ul>
+        </div>
+        <div class="panel component-detail" id="detail-record"></div>
+      </div>
+    </section>
+    <section id="grafo-sbom" aria-labelledby="graph-title" hidden>
+      <h1 id="graph-title">Grafo SBOM</h1>
+      <p class="subtitle">Le frecce puntano alle dipendenze. Trascina per spostarti, usa la rotellina o due dita per lo zoom.</p>
+      <div class="controls graph-controls">
+        <select id="graph-document" aria-label="Documento SBOM"></select>
+        <button type="button" id="graph-overview" aria-pressed="false">Grafo completo</button>
+        <input type="search" id="graph-search" aria-label="Cerca nel grafo" placeholder="Cerca nome, versione o PURL">
+        <select id="graph-component" aria-label="Componente da esplorare"></select>
+      </div>
+      <div class="controls graph-toolbar" role="group" aria-label="Navigazione del grafo">
+        <button type="button" id="graph-back" disabled>Indietro</button>
+        <button type="button" id="graph-root" disabled>Radice</button>
+        <button type="button" class="graph-zoom-button" id="graph-zoom-out" aria-label="Riduci zoom">−</button>
+        <span id="graph-scale" aria-label="Zoom attuale">100%</span>
+        <button type="button" class="graph-zoom-button" id="graph-zoom-in" aria-label="Aumenta zoom">+</button>
+        <button type="button" id="graph-fit" title="Adatta alla vista (0)">Adatta</button>
+        <button type="button" id="graph-center" title="Centra sul nodo selezionato (Home)">Centra nodo</button>
+        <p class="count" id="graph-count" role="status"></p>
+      </div>
+      <p class="sr-only" id="graph-guide">Trascina o usa le frecce per spostarti. Usa la rotellina, il gesto a due dita o i tasti più e meno per lo zoom. Premi zero per adattare il grafo e Home per centrare il nodo. Usa il selettore dei componenti per raggiungere qualsiasi nodo.</p>
+      <div class="graph-frame" id="graph-frame" tabindex="0" role="region" aria-label="Grafo delle dipendenze" aria-describedby="graph-guide">
+        <div class="graph-stage" id="graph-stage"></div>
+        <button type="button" class="graph-minimap" id="graph-minimap" aria-label="Minimappa del grafo" title="Seleziona un punto per spostarti nel grafo" hidden>
+          <canvas width="320" height="192" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <div class="panel graph-selection" id="graph-selection" aria-live="polite"></div>
+    </section>
+    <noscript>Attiva JavaScript per consultare i report.</noscript>
+  </main>
+  <script type="application/json" id="report-data"><!-- SBOM_DATA --></script>
+  <script>
+    const releases = JSON.parse(document.querySelector('#report-data').textContent);
+    let images, inventories, documents, audit;
+    const get = id => document.getElementById(id);
+    const number = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+    const date = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeZone: 'UTC' });
+    const collator = new Intl.Collator('it-IT', { numeric: true, sensitivity: 'base' });
+    const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+    const matches = (query, ...values) => values.join(' ').toLowerCase().includes(query);
+    const severity = {
+      CRITICAL: ['Critica', 'critical'], HIGH: ['Alta', 'high'], MEDIUM: ['Media', 'medium'],
+      LOW: ['Bassa', 'low'], UNKNOWN: ['Sconosciuta', 'unknown']
+    };
+    const severityKeys = Object.keys(severity);
+
+    function table(container, columns, rows, label) {
+      if (!rows.length) {
+        container.innerHTML = '<p class="empty">Nessun risultato.</p>';
+        return;
+      }
+      container.innerHTML = `<table class="wide"><caption class="sr-only">${escape(label)}</caption><thead><tr>
+        ${columns.map(column => `<th scope="col">${escape(column)}</th>`).join('')}
+        </tr></thead><tbody>${rows.map(([first, ...cells]) => `<tr><th scope="row">${first}</th>
+        ${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+
+    function chartRow(image, value, bars) {
+      return `<div class="chart-row ${image.key}"><div class="chart-label">
+        <span>${escape(image.label)}</span><strong class="chart-value">${escape(value)}</strong>
+        </div><div class="track" aria-hidden="true">${bars}</div></div>`;
+    }
+
+    function metricChart(title, values, format) {
+      const max = Math.max(1, ...values);
+      return `<div class="panel"><h2>${escape(title)}</h2>${images.map((image, i) =>
+        chartRow(image, format(values[i]), `<span class="fill" style="width:${100 * values[i] / max}%"></span>`)
+      ).join('')}</div>`;
+    }
+
+    const inventory = get('inventory');
+    let matrix;
+    function loadImageComparison() {
+      const byIdentity = new Map();
+      images.forEach((image, index) => {
+        for (const component of image.components) {
+          if (!byIdentity.has(component.key)) {
+            byIdentity.set(component.key, { ...component, versions: images.map(() => new Set()) });
+          }
+          byIdentity.get(component.key).versions[index].add(component.version);
+        }
+      });
+      matrix = [...byIdentity.values()].map(component => {
+        const versions = component.versions.map(values => [...values].sort(collator.compare));
+        const signatures = versions.map(list => JSON.stringify(list));
+        return { ...component, versions, same: signatures.every(value => value === signatures[0]) };
+      }).sort((a, b) => collator.compare(a.name, b.name));
+      const packageTotals = images.map((_, index) => matrix.filter(row => row.versions[index].length).length);
+      get('images-title').textContent = images.length === 1 ? images[0].label : 'Confronto immagini';
+      get('images-subtitle').hidden = images.length === 1;
+      const sizes = images.map(image => image.bytes);
+      const sizeChart = sizes.every(Number.isFinite)
+        ? metricChart('Dimensione immagine', sizes.map(bytes => bytes / 1e6), value => `${number.format(value)} MB`)
+        : '';
+      get('image-charts').innerHTML =
+        sizeChart + metricChart('Pacchetti con PURL', packageTotals, value => number.format(value));
+      const previous = inventory.value;
+      inventory.replaceChildren();
+      if (images.length > 1) inventory.add(new Option('Confronto immagini', 'matrix'));
+      for (const key of [...images.map(image => image.key), 'app']) {
+        inventory.add(new Option(inventories[key].label, key));
+      }
+      if (inventories[previous]) inventory.value = previous;
+      renderBom();
+    }
+    function renderBom() {
+      const selection = inventory.value;
+      const compare = selection === 'matrix';
+      const filter = get('difference').value;
+      const query = get('bom-search').value.trim().toLowerCase();
+      get('difference').hidden = !compare;
+      get('bom-download').hidden = compare;
+      get('bom-description').textContent = compare
+        ? 'Pacchetti con PURL di sistema e runtime'
+        : inventories[selection].label;
+      const components = compare ? matrix : [...inventories[selection].components].sort((a, b) => collator.compare(a.name, b.name));
+      const filtered = components.filter(component => {
+        if (compare && filter !== 'all' && component.same !== (filter === 'shared')) return false;
+        return matches(query, component.name, component.kind, component.version, component.versions?.flat());
+      });
+      get('bom-count').textContent = `${number.format(filtered.length)} ${compare ? 'pacchetti' : 'componenti'}`;
+      const empty = '<span class="absent" aria-label="Non rilevato">—</span>';
+      const rows = filtered.map(component => {
+        const identity = [escape(component.name), escape(component.kind) || '—'];
+        return compare
+          ? [...identity, ...component.versions.map(versions => versions.length ? escape(versions.join(', ') || 'Versione ignota') : empty)]
+          : [...identity, escape(component.version) || '—'];
+      });
+      table(get('bom-table'), ['Componente', 'Tipo', ...(compare ? images.map(image => image.label) : ['Versione'])], rows, 'Inventario SBOM');
+    }
+
+    let findings;
+    function loadScanComparison() {
+      const imageFindings = images.flatMap(image => image.findings.map(item => ({
+        ...item, source: image.key, label: image.label,
+        severity: Object.hasOwn(severity, item.severity) ? item.severity : 'UNKNOWN'
+      })));
+      findings = [...imageFindings, ...audit.map(item => ({ ...item, source: 'audit', label: 'NuGet Audit' }))]
+        .sort((a, b) => severityKeys.indexOf(a.severity) - severityKeys.indexOf(b.severity) || collator.compare(a.id, b.id));
+      const max = Math.max(1, ...images.map(image => image.findings.length));
+      const imageLevels = severityKeys.filter(key => imageFindings.some(item => item.severity === key));
+      get('findings-chart').innerHTML = '<h2>Trivy per immagine</h2>' + images.map(image => {
+        const counts = imageLevels.map(key => imageFindings.filter(item => item.source === image.key && item.severity === key).length);
+        return chartRow(image, number.format(image.findings.length), counts.map((count, index) =>
+          `<span class="fill ${severity[imageLevels[index]][1]}" style="width:${100 * count / max}%"></span>`
+        ).join(''));
+      }).join('') + (imageLevels.length ? `<ul class="severity-key" aria-label="Legenda">
+        ${imageLevels.map(key => `<li class="${severity[key][1]}">${severity[key][0]}</li>`).join('')}
+        </ul>` : '');
+      const scanDates = [...new Set(images.map(image => date.format(new Date(image.date))))].join(' · ');
+      get('scan-date').textContent = `Trivy · ${scanDates} · Sistema e runtime · Alte e critiche con fix`;
+      const source = get('scan-image');
+      source.replaceChildren(new Option('Tutti i report', 'all'));
+      for (const image of images) source.add(new Option(image.label, image.key));
+      if (documents.audit) source.add(new Option('NuGet Audit', 'audit'));
+      const levels = get('scan-severity');
+      levels.replaceChildren(new Option('Tutte le gravità', 'all'));
+      for (const key of severityKeys.filter(key => findings.some(item => item.severity === key))) {
+        levels.add(new Option(severity[key][0], key));
+      }
+      renderScan();
+    }
+
+    function advisoryLink(item) {
+      const text = escape(item.id);
+      return /^https:\/\//i.test(item.url)
+        ? `<a href="${escape(item.url)}" target="_blank" rel="noopener noreferrer">${text}</a>`
+        : text;
+    }
+
+    function renderScan() {
+      const image = get('scan-image').value;
+      const level = get('scan-severity').value;
+      const query = get('scan-search').value.trim().toLowerCase();
+      get('scan-download').hidden = image === 'all';
+      const filtered = findings.filter(item =>
+        (image === 'all' || item.source === image) && (level === 'all' || item.severity === level) &&
+        matches(query, item.id, item.name, item.installed, item.fixed)
+      );
+      get('scan-count').textContent = `${number.format(filtered.length)} riscontri · ${number.format(new Set(filtered.map(item => item.id)).size)} advisory distinti`;
+      const rows = filtered.map(item => [
+        advisoryLink(item),
+        `<span class="severity ${severity[item.severity][1]}">${severity[item.severity][0]}</span>`,
+        escape(item.label), escape(item.name), escape(item.installed), escape(item.fixed) || '—'
+      ]);
+      table(get('scan-table'), ['Advisory', 'Gravità', 'Fonte', 'Pacchetto', 'Installata', 'Corretta'], rows, 'Vulnerabilità');
+    }
+
+    function download(id) {
+      const { filename, report, text } = documents[id];
+      const url = URL.createObjectURL(new Blob([text ?? JSON.stringify(report, null, 2)], { type: text == null ? 'application/json' : 'text/plain' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    const detailView = get('detail-view');
+    const detailImage = get('detail-image');
+    const detailOrigin = get('detail-origin');
+    const detailKind = get('detail-kind');
+    const origins = { app: 'Applicazione', image: 'Immagine', both: 'In entrambe' };
+    const kinds = { deb: 'Pacchetto Ubuntu', nuget: 'Pacchetto NuGet', application: 'Manifest .NET', 'operating-system': 'Sistema operativo' };
+    let detailDocumentId;
+    let detailRows = [];
+    let visibleDetails = [];
+    let selectedDetail;
+
+    function fields(items) {
+      return `<dl class="record-fields">${items.map(([label, value]) =>
+        `<dt>${escape(label)}</dt><dd>${value || '—'}</dd>`
+      ).join('')}</dl>`;
+    }
+
+    function jsonDetails(label, value) {
+      return `<details><summary>${escape(label)}</summary><pre>${escape(JSON.stringify(value, null, 2))}</pre></details>`;
+    }
+
+    function indexBom(report, view) {
+      const root = report.metadata.component;
+      const groups = view === 'merged'
+        ? report.components.map(parent => ({ origin: parent.type === 'container' ? 'image' : 'app', parent, components: parent.components ?? [] }))
+        : [{ origin: view, parent: root, components: report.components ?? [] }];
+      const dependencies = new Map((report.dependencies ?? []).map(edge => [edge.ref, edge.dependsOn ?? []]));
+      const refs = new Map([[root['bom-ref'], root]]);
+      const rows = new Map();
+      for (const { origin, parent, components } of groups) {
+        refs.set(parent['bom-ref'], parent);
+        for (const component of components) {
+          const ref = component['bom-ref'];
+          refs.set(ref, component);
+          const purl = component.purl ?? '';
+          const kind = purl.split(/[/:]/)[1] || component.type;
+          const key = purl.replace(/^pkg:nuget\/[^@?#]+/i, name => name.toLowerCase()) || ref;
+          if (!rows.has(key)) rows.set(key, { key, kind, name: component.name, version: component.version, purl, sources: [] });
+          rows.get(key).sources.push({ origin, component });
+        }
+      }
+      return { dependencies, refs, rows: [...rows.values()].sort((a, b) => collator.compare(a.name, b.name)) };
+    }
+
+    let detailIndex;
+    function loadDetailDocument() {
+      const view = detailView.value;
+      const variant = detailImage.value;
+      detailDocumentId = { app: 'app', image: variant, merged: `merged-${variant}` }[view];
+      const { report } = documents[detailDocumentId];
+      const root = report.metadata.component;
+      detailIndex = indexBom(report, view);
+      detailRows = detailIndex.rows;
+      get('detail-document').innerHTML = `<summary>Metadati del documento <span>· ${escape(report.bomFormat)} ${escape(report.specVersion)} · ${escape(root.name)}</span></summary>` +
+        fields([
+          ['Componente principale', escape([root.name, root.version].filter(Boolean).join(' · '))],
+          ['Strumenti', escape((report.metadata.tools?.components ?? []).map(tool => [tool.name, tool.version].filter(Boolean).join(' ')).join(' · '))],
+          ['Generato il', report.metadata.timestamp ? date.format(new Date(report.metadata.timestamp)) : ''],
+          ['Numero di serie', escape(report.serialNumber)]
+        ]) + jsonDetails('Metadati JSON', report.metadata);
+      detailImage.hidden = view === 'app' || images.length === 1;
+      detailOrigin.hidden = view !== 'merged';
+      detailKind.replaceChildren(new Option('Tutti i tipi', 'all'));
+      const availableKinds = [...new Set(detailRows.map(row => row.kind))];
+      detailKind.hidden = availableKinds.length < 2;
+      for (const kind of availableKinds.sort((a, b) => collator.compare(kinds[a] ?? a, kinds[b] ?? b))) {
+        detailKind.add(new Option(kinds[kind] ?? kind, kind));
+      }
+      const direct = detailIndex.dependencies.get(root['bom-ref']) ?? [];
+      const first = detailRows.findIndex(row => view === 'merged'
+        ? row.sources.some(source => source.origin === 'app') && row.sources.some(source => source.origin === 'image')
+        : row.sources.some(source => direct.includes(source.component['bom-ref'])));
+      if (first > 0) detailRows.unshift(...detailRows.splice(first, 1));
+      selectedDetail = detailRows[0]?.key;
+      renderDetailList();
+    }
+
+    function renderDetailList() {
+      const query = get('detail-search').value.trim().toLowerCase();
+      const merged = detailView.value === 'merged';
+      const originOf = row => row.sources.some(source => source.origin === 'app') && row.sources.some(source => source.origin === 'image')
+        ? 'both' : row.sources[0].origin;
+      visibleDetails = detailRows.filter(row =>
+        (!merged || detailOrigin.value === 'all' || detailOrigin.value === originOf(row)) &&
+        (detailKind.value === 'all' || detailKind.value === row.kind) &&
+        matches(query, row.name, row.version, row.purl)
+      );
+      if (!visibleDetails.some(row => row.key === selectedDetail)) selectedDetail = visibleDetails[0]?.key;
+      get('detail-count').textContent = `${number.format(visibleDetails.length)} ${visibleDetails.length === 1 ? 'componente' : 'componenti'}`;
+      get('detail-list').innerHTML = visibleDetails.map((row, index) => {
+        const subtitle = [row.version, merged ? origins[originOf(row)] : kinds[row.kind]].filter(Boolean).join(' · ');
+        return `<li><button type="button" data-detail-index="${index}" aria-pressed="${row.key === selectedDetail}">
+          ${escape(row.name)}${subtitle ? `<span>${escape(subtitle)}</span>` : ''}</button></li>`;
+      }).join('');
+      renderDetailRecord();
+    }
+
+    function renderDetailRecord() {
+      const row = visibleDetails.find(item => item.key === selectedDetail);
+      if (!row) {
+        get('detail-record').innerHTML = '<p class="empty">Nessun componente trovato.</p>';
+        return;
+      }
+      const { dependencies, refs } = detailIndex;
+      const refLabel = ref => {
+        const component = refs.get(ref);
+        return component ? [component.name, component.version].filter(Boolean).join(' · ') : ref;
+      };
+      const refList = items => items?.length
+        ? `<ul>${items.map(ref => `<li>${escape(refLabel(ref))}</li>`).join('')}</ul>` : '';
+      const records = row.sources.map(({ origin, component }, index) => {
+        const ref = component['bom-ref'];
+        const requiredBy = [...dependencies].filter(([, children]) => children.includes(ref)).map(([parent]) => parent);
+        const licenses = (component.licenses ?? []).map(entry => entry.expression ?? entry.license?.id ?? entry.license?.name).filter(Boolean);
+        const hashes = (component.hashes ?? []).map(hash => [hash.alg, `<code>${escape(hash.content)}</code>`]);
+        const properties = (component.properties ?? []).map(property => [property.name, escape(property.value)]);
+        const integrity = hashes.length || properties.length
+          ? `<details><summary>${hashes.length ? 'Hash' : 'Proprietà'}</summary>${fields([...hashes, ...properties])}</details>`
+          : '';
+        const record = fields([
+          ['Tipo', escape(kinds[row.kind] ?? component.type)],
+          ['PURL', component.purl ? `<code>${escape(component.purl)}</code>` : ''],
+          ['Licenza', escape(licenses.join(', '))],
+          ['Dipende da', refList(dependencies.get(ref))],
+          ['Richiesto da', refList(requiredBy)]
+        ]) + integrity + jsonDetails('Record JSON', component);
+        if (detailView.value !== 'merged') return record;
+        return `<details${index === 0 ? ' open' : ''}><summary>${origins[origin]}</summary>${record}</details>`;
+      });
+      get('detail-record').innerHTML = `<h2>${escape(row.name)}${row.version ? `<span>${escape(row.version)}</span>` : ''}</h2>${records.join('')}`;
+    }
+
+    const graphDocument = get('graph-document');
+    const graphSearch = get('graph-search');
+    const graphComponent = get('graph-component');
+    const graphOverview = get('graph-overview');
+    const graphFrame = get('graph-frame');
+    const graphStage = get('graph-stage');
+    const graphBack = get('graph-back');
+    const graphRoot = get('graph-root');
+    const graphMinimap = get('graph-minimap');
+    const graphMapCanvas = graphMinimap.querySelector('canvas');
+    const graphZoomIn = get('graph-zoom-in');
+    const graphZoomOut = get('graph-zoom-out');
+    const nodeWidth = 220;
+    const nodeHeight = 62;
+    const columnStep = 292;
+    const rowStep = 74;
+    const maxGraphZoom = 2.5;
+    let graph;
+    let graphFocus;
+    let graphHistory = [];
+    let graphOptions = [];
+    let graphView;
+    let graphCamera = { x: 0, y: 0, scale: 1 };
+    let graphFitted = false;
+
+    function indexGraph(report) {
+      const nodes = new Map();
+      function addNode(ref, component) {
+        if (!nodes.has(ref)) nodes.set(ref, { ref, incoming: new Set(), outgoing: new Set() });
+        const node = nodes.get(ref);
+        if (component) node.component = component;
+        return node;
+      }
+
+      const rootComponent = report.metadata.component;
+      const root = rootComponent['bom-ref'] ?? Symbol();
+      function addComponents(component, ref = component['bom-ref'] ?? Symbol()) {
+        addNode(ref, component);
+        for (const child of component.components ?? []) addComponents(child);
+      }
+      addComponents(rootComponent, root);
+      for (const component of report.components ?? []) addComponents(component);
+
+      // Only CycloneDX dependency declarations create edges. Nested components are inventory records.
+      let edgeCount = 0;
+      for (const { ref, dependsOn = [] } of report.dependencies ?? []) {
+        const source = addNode(ref);
+        for (const targetRef of dependsOn) {
+          const target = addNode(targetRef);
+          if (!source.outgoing.has(targetRef)) edgeCount++;
+          source.outgoing.add(targetRef);
+          target.incoming.add(ref);
+        }
+      }
+      const ordered = [...nodes.values()];
+      for (const node of ordered) {
+        const { component, ref } = node;
+        node.name = component?.name ?? String(ref);
+        node.label = [node.name, component?.version].filter(Boolean).join(' · ');
+      }
+      ordered.sort((a, b) => collator.compare(a.label, b.label));
+      return { nodes, ordered, root, edgeCount };
+    }
+
+    function loadGraphDocument() {
+      graph = indexGraph(documents[graphDocument.value].report);
+      graphFocus = graph.root;
+      graphHistory = [];
+      graphSearch.value = '';
+      renderGraphOptions();
+      renderGraph();
+      openGraphView();
+    }
+
+    function renderGraphOptions() {
+      const query = graphSearch.value.trim().toLowerCase();
+      graphOptions = graph.ordered.filter(node => matches(query, node.name, node.component?.version, node.component?.purl));
+      graphComponent.replaceChildren(new Option(graphOptions.length ? 'Seleziona un componente' : 'Nessun componente trovato', ''),
+        ...graphOptions.map((node, index) => new Option(node.label, String(index))));
+      graphComponent.options[0].disabled = true;
+      const selected = graphOptions.findIndex(node => node.ref === graphFocus);
+      graphComponent.selectedIndex = selected + 1;
+      graphComponent.disabled = !graphOptions.length;
+      get('graph-count').textContent = [
+        `${number.format(graph.nodes.size)} nodi`,
+        `${number.format(graph.edgeCount)} dipendenze dichiarate`,
+        query && `${number.format(graphOptions.length)} risultati`
+      ].filter(Boolean).join(' · ');
+    }
+
+    function graphLayout() {
+      const selected = graph.nodes.get(graphFocus);
+      const positions = [];
+      const edges = [];
+      const headings = [];
+      const overview = graphOverview.getAttribute('aria-pressed') === 'true';
+      const addPosition = (node, column, row, top) => {
+        const position = { node, x: 22 + column * columnStep, y: top + row * rowStep };
+        positions.push(position);
+        return position;
+      };
+
+      if (overview) {
+        const levels = new Map([[graph.root, 0]]);
+        const pending = [graph.root];
+        for (const ref of pending) {
+          for (const target of graph.nodes.get(ref).outgoing) {
+            if (levels.has(target)) continue;
+            levels.set(target, levels.get(ref) + 1);
+            pending.push(target);
+          }
+        }
+        const detached = Math.max(...levels.values()) + 1;
+        const groups = new Map();
+        for (const node of graph.ordered) {
+          const level = levels.get(node.ref) ?? detached;
+          if (!groups.has(level)) groups.set(level, []);
+          groups.get(level).push(node);
+        }
+        const rowsPerColumn = Math.max(7, Math.ceil(Math.sqrt(graph.nodes.size) * 1.1));
+        const byRef = new Map();
+        let column = 0;
+        for (const [, nodes] of [...groups].sort(([a], [b]) => a - b)) {
+          nodes.forEach((node, index) => {
+            const lane = column + Math.floor(index / rowsPerColumn);
+            byRef.set(node.ref, addPosition(node, lane, index % rowsPerColumn, 22));
+          });
+          column += Math.ceil(nodes.length / rowsPerColumn);
+        }
+        for (const [ref, source] of byRef) {
+          for (const target of source.node.outgoing) edges.push([source, byRef.get(target), ref === graphFocus || target === graphFocus]);
+        }
+      } else {
+        const incoming = graph.ordered.filter(node => node.ref !== graphFocus && selected.incoming.has(node.ref));
+        const outgoing = graph.ordered.filter(node => node.ref !== graphFocus && selected.outgoing.has(node.ref));
+        const middleRow = Math.min(4, Math.max(incoming.length, outgoing.length, 1) - 1) / 2;
+        const column = incoming.length ? 1 : 0;
+        const middle = addPosition(selected, column, middleRow, 54);
+        incoming.forEach((node, row) => edges.push([addPosition(node, 0, row, 54), middle, true]));
+        outgoing.forEach((node, row) => edges.push([middle, addPosition(node, column + 1, row, 54), true]));
+        if (selected.outgoing.has(graphFocus)) edges.push([middle, middle, true]);
+        if (incoming.length) headings.push('Richiesto da');
+        headings.push('Componente selezionato');
+        if (outgoing.length) headings.push('Dipende da');
+      }
+
+      const width = Math.max(...positions.map(position => position.x)) + nodeWidth + 44;
+      const height = Math.max(...positions.map(position => position.y)) + nodeHeight + 22;
+      const focus = positions.find(position => position.node === selected);
+      return { selected, focus, overview, positions, edges, headings, width, height };
+    }
+
+    function drawGraphEdges(canvas, { edges, width, height }) {
+      const scale = Math.min(devicePixelRatio || 1, 2, 8192 / width, 8192 / height, Math.sqrt(12000000 / (width * height)));
+      canvas.width = Math.ceil(width * scale);
+      canvas.height = Math.ceil(height * scale);
+      const context = canvas.getContext('2d');
+      context.scale(canvas.width / width, canvas.height / height);
+      // Highlighted edges are drawn after the background edges.
+      for (const [from, to, highlighted] of edges.sort((a, b) => Number(a[2]) - Number(b[2]))) {
+        const direction = to.x < from.x ? -1 : 1;
+        const sameColumn = from.x === to.x;
+        const loop = from === to;
+        const startX = from.x + (direction === 1 ? nodeWidth : 0);
+        const approach = sameColumn ? -1 : direction;
+        const endX = to.x + (approach === -1 ? nodeWidth : 0) - approach * 5;
+        const startY = from.y + nodeHeight / 2 - (loop ? 12 : 0);
+        const endY = to.y + nodeHeight / 2 + (loop ? 12 : 0);
+        const bend = sameColumn ? 38 : Math.min(110, Math.abs(endX - startX) * .48);
+        context.strokeStyle = context.fillStyle = highlighted ? '#3562d2' : '#a4b5cf';
+        context.lineWidth = highlighted ? 2.2 : 1.25;
+        context.beginPath();
+        context.moveTo(startX, startY);
+        context.bezierCurveTo(startX + direction * bend, startY, endX - approach * bend, endY, endX, endY);
+        context.stroke();
+        context.beginPath();
+        context.moveTo(endX, endY);
+        context.lineTo(endX - approach * 8, endY - 4);
+        context.lineTo(endX - approach * 8, endY + 4);
+        context.fill();
+      }
+    }
+
+    function renderGraph() {
+      graphView = graphLayout();
+      const { selected, overview, positions, headings, width, height } = graphView;
+      graphMinimap.hidden = !overview;
+      graphBack.disabled = !graphHistory.length;
+      graphRoot.disabled = graphFocus === graph.root;
+      graphStage.style.width = `${width}px`;
+      graphStage.style.height = `${height}px`;
+      graphStage.innerHTML = '<canvas aria-hidden="true"></canvas>' + headings.map((heading, index) =>
+        `<p class="graph-column" style="left:${22 + index * columnStep}px;top:16px">${heading}</p>`
+      ).join('') + positions.map(({ node, x, y }, index) => {
+        const version = node.component?.version;
+        const neighbor = selected.incoming.has(node.ref) || selected.outgoing.has(node.ref);
+        const tabIndex = !overview || neighbor || node === selected ? 0 : -1;
+        return `<button type="button" class="graph-node${neighbor ? ' graph-neighbor' : ''}" data-graph-index="${index}"
+          style="left:${x}px;top:${y}px;width:${nodeWidth}px;height:${nodeHeight}px"
+          tabindex="${tabIndex}" aria-pressed="${node === selected}" title="${escape(node.label)}">
+          <span>${escape(node.name)}</span>${version ? `<span><small>${escape(version)}</small></span>` : ''}</button>`;
+      }).join('');
+      drawGraphEdges(graphStage.querySelector('canvas'), graphView);
+      const { component, incoming, outgoing } = selected;
+      get('graph-selection').innerHTML = `<h2>${escape(selected.label)}</h2><p>${number.format(incoming.size)} in entrata · ${number.format(outgoing.size)} in uscita</p>` +
+        (component?.purl ? `<p><code>${escape(component.purl)}</code></p>` : '');
+    }
+
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const graphCenter = () => ({ x: graphFrame.clientWidth / 2, y: graphFrame.clientHeight / 2 });
+    const fitGraphScale = () => Math.min(1, (graphFrame.clientWidth - 24) / graphView.width, (graphFrame.clientHeight - 24) / graphView.height);
+    const minGraphZoom = () => Math.min(.25, fitGraphScale());
+
+    function moveGraph(x, y, scale = graphCamera.scale) {
+      graphFitted = false;
+      const { width, height } = graphView;
+      const frame = graphCenter();
+      const scaledWidth = width * scale;
+      const scaledHeight = height * scale;
+      const keepX = Math.min(90, frame.x, scaledWidth / 2);
+      const keepY = Math.min(90, frame.y, scaledHeight / 2);
+      graphCamera = {
+        x: clamp(x, keepX - scaledWidth, frame.x * 2 - keepX),
+        y: clamp(y, keepY - scaledHeight, frame.y * 2 - keepY),
+        scale
+      };
+      graphStage.style.transform = `translate(${graphCamera.x}px, ${graphCamera.y}px) scale(${scale})`;
+      get('graph-scale').textContent = `${Math.round(scale * 100)}%`;
+      graphZoomIn.disabled = scale >= maxGraphZoom;
+      graphZoomOut.disabled = scale <= minGraphZoom();
+      if (!graphMinimap.hidden) drawGraphMinimap();
+    }
+
+    function zoomGraph(scale, from = graphCenter(), to = from) {
+      scale = clamp(scale, minGraphZoom(), maxGraphZoom);
+      const factor = scale / graphCamera.scale;
+      moveGraph(to.x - (from.x - graphCamera.x) * factor, to.y - (from.y - graphCamera.y) * factor, scale);
+    }
+
+    function centerGraphPoint(x, y, scale = graphCamera.scale) {
+      const center = graphCenter();
+      moveGraph(center.x - x * scale, center.y - y * scale, scale);
+    }
+
+    function fitGraph() {
+      centerGraphPoint(graphView.width / 2, graphView.height / 2, fitGraphScale());
+      graphFitted = true;
+    }
+
+    function centerGraphNode() {
+      const { x, y } = graphView.focus;
+      centerGraphPoint(x + nodeWidth / 2, y + nodeHeight / 2, Math.max(.85, graphCamera.scale));
+    }
+
+    function openGraphView() {
+      const { width, height, focus, overview } = graphView;
+      if (overview && fitGraphScale() >= .75) {
+        fitGraph();
+        return;
+      }
+      const frame = graphCenter();
+      const scale = overview ? .85 : clamp((frame.x * 2 - 24) / width, .72, 1);
+      const origin = (center, size, focus) => {
+        const scaledSize = size * scale;
+        if (scaledSize <= center * 2 - 24) return center - scaledSize / 2;
+        return clamp(center - focus * scale, center * 2 - scaledSize - 12, 12);
+      };
+      const x = origin(frame.x, width, focus.x + nodeWidth / 2);
+      const y = origin(frame.y, height, focus.y + nodeHeight / 2);
+      moveGraph(x, y, scale);
+    }
+
+    function revealGraphPosition({ x, y }) {
+      const camera = graphCamera;
+      const frame = graphCenter();
+      const left = camera.x + x * camera.scale;
+      const top = camera.y + y * camera.scale;
+      const right = left + nodeWidth * camera.scale;
+      const bottom = top + nodeHeight * camera.scale;
+      if (left < 8 || top < 8 || right > frame.x * 2 - 8 || bottom > frame.y * 2 - 8) {
+        centerGraphPoint(x + nodeWidth / 2, y + nodeHeight / 2);
+      }
+    }
+
+    function graphMapBounds() {
+      const { width, height } = graphView;
+      const scale = Math.min((graphMapCanvas.width - 12) / width, (graphMapCanvas.height - 12) / height);
+      return { x: (graphMapCanvas.width - width * scale) / 2, y: (graphMapCanvas.height - height * scale) / 2, scale };
+    }
+
+    function drawGraphMinimap() {
+      const map = graphMapBounds();
+      const context = graphMapCanvas.getContext('2d');
+      const camera = graphCamera;
+      const ratio = map.scale / camera.scale;
+      context.clearRect(0, 0, graphMapCanvas.width, graphMapCanvas.height);
+      for (const { node, x, y } of graphView.positions) {
+        context.fillStyle = node.ref === graphFocus ? '#244eb8' : '#a4b5cf';
+        context.fillRect(map.x + x * map.scale, map.y + y * map.scale, nodeWidth * map.scale, Math.max(2, nodeHeight * map.scale));
+      }
+      const left = Math.max(map.x, map.x - camera.x * ratio);
+      const top = Math.max(map.y, map.y - camera.y * ratio);
+      const right = Math.min(map.x + graphView.width * map.scale, map.x + (graphFrame.clientWidth - camera.x) * ratio);
+      const bottom = Math.min(map.y + graphView.height * map.scale, map.y + (graphFrame.clientHeight - camera.y) * ratio);
+      context.fillStyle = '#244eb81a';
+      context.strokeStyle = '#244eb8';
+      context.lineWidth = 2;
+      context.fillRect(left, top, right - left, bottom - top);
+      context.strokeRect(left, top, right - left, bottom - top);
+    }
+
+    function selectGraphNode(ref, { fromGraph = false, remember = true } = {}) {
+      if (ref === graphFocus) {
+        centerGraphNode();
+        return;
+      }
+      if (remember) graphHistory.push(graphFocus);
+      graphFocus = ref;
+      renderGraphOptions();
+      renderGraph();
+      if (!graphView.overview) openGraphView();
+      else if (!fromGraph || graphCamera.scale < .55) centerGraphNode();
+      else {
+        moveGraph(graphCamera.x, graphCamera.y);
+        revealGraphPosition(graphView.focus);
+      }
+      if (fromGraph) graphStage.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    }
+
+    const graphPointers = new Map();
+    let graphGesture;
+    let graphDragged = false;
+    function graphPointerPoint(event) {
+      const frame = graphFrame.getBoundingClientRect();
+      return { x: event.clientX - frame.left - graphFrame.clientLeft, y: event.clientY - frame.top - graphFrame.clientTop };
+    }
+
+    function readGraphGesture() {
+      const [first, second] = graphPointers.values();
+      if (!second) return first;
+      return {
+        x: (first.x + second.x) / 2,
+        y: (first.y + second.y) / 2,
+        distance: Math.hypot(first.x - second.x, first.y - second.y)
+      };
+    }
+
+    graphDocument.addEventListener('change', loadGraphDocument);
+    graphSearch.addEventListener('input', renderGraphOptions);
+    graphSearch.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && graphSearch.value.trim() && graphOptions.length) {
+        event.preventDefault();
+        selectGraphNode(graphOptions[0].ref);
+      }
+    });
+    graphComponent.addEventListener('change', () => selectGraphNode(graphOptions[Number(graphComponent.value)].ref));
+    graphOverview.addEventListener('click', () => {
+      graphOverview.setAttribute('aria-pressed', graphOverview.getAttribute('aria-pressed') === 'false');
+      renderGraph();
+      openGraphView();
+    });
+    graphBack.addEventListener('click', () => selectGraphNode(graphHistory.pop(), { remember: false }));
+    graphRoot.addEventListener('click', () => selectGraphNode(graph.root));
+    graphZoomOut.addEventListener('click', () => zoomGraph(graphCamera.scale / 1.25));
+    graphZoomIn.addEventListener('click', () => zoomGraph(graphCamera.scale * 1.25));
+    get('graph-fit').addEventListener('click', fitGraph);
+    get('graph-center').addEventListener('click', centerGraphNode);
+    graphMinimap.addEventListener('click', event => {
+      if (event.detail === 0) {
+        fitGraph();
+        return;
+      }
+      const map = graphMapBounds();
+      const rect = graphMapCanvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) * graphMapCanvas.width / rect.width;
+      const y = (event.clientY - rect.top) * graphMapCanvas.height / rect.height;
+      centerGraphPoint((x - map.x) / map.scale, (y - map.y) / map.scale, Math.max(.75, graphCamera.scale));
+    });
+
+    graphStage.addEventListener('click', event => {
+      if (graphDragged && event.detail !== 0) return;
+      const button = event.target.closest('button[data-graph-index]');
+      if (button) selectGraphNode(graphView.positions[Number(button.dataset.graphIndex)].node.ref, { fromGraph: true });
+    });
+    graphStage.addEventListener('focusin', event => {
+      if (event.target.matches('.graph-node:focus-visible')) {
+        revealGraphPosition(graphView.positions[Number(event.target.dataset.graphIndex)]);
+      }
+    });
+    graphFrame.addEventListener('wheel', event => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? graphFrame.clientHeight : 1;
+      const factor = Math.exp(clamp(-event.deltaY * unit * .002, -1, 1));
+      zoomGraph(graphCamera.scale * factor, graphPointerPoint(event));
+    }, { passive: false });
+    graphFrame.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || graphPointers.size >= 2 || graphMinimap.contains(event.target)) return;
+      if (!graphPointers.size) graphDragged = false;
+      graphPointers.set(event.pointerId, graphPointerPoint(event));
+      graphGesture = readGraphGesture();
+      event.target.setPointerCapture(event.pointerId);
+    });
+    graphFrame.addEventListener('pointermove', event => {
+      if (!graphPointers.has(event.pointerId)) return;
+      graphPointers.set(event.pointerId, graphPointerPoint(event));
+      const gesture = readGraphGesture();
+      const previous = graphGesture;
+      if (!graphDragged && !gesture.distance && Math.hypot(gesture.x - previous.x, gesture.y - previous.y) < 5) return;
+      graphDragged = true;
+      graphFrame.classList.add('is-dragging');
+      const factor = gesture.distance && previous.distance ? gesture.distance / previous.distance : 1;
+      zoomGraph(graphCamera.scale * factor, previous, gesture);
+      graphGesture = gesture;
+    });
+    graphFrame.addEventListener('touchmove', event => {
+      // Cancel the native scroll gesture while the graph handles the drag.
+      if (graphPointers.size && graphDragged && event.cancelable) event.preventDefault();
+    }, { passive: false });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      graphFrame.addEventListener(type, event => {
+        if (!graphPointers.delete(event.pointerId)) return;
+        graphGesture = readGraphGesture();
+        if (!graphPointers.size) graphFrame.classList.remove('is-dragging');
+      });
+    }
+    graphFrame.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const { x, y, scale } = graphCamera;
+      switch (event.key) {
+        case 'ArrowLeft': moveGraph(x + 80, y); break;
+        case 'ArrowRight': moveGraph(x - 80, y); break;
+        case 'ArrowUp': moveGraph(x, y + 80); break;
+        case 'ArrowDown': moveGraph(x, y - 80); break;
+        case '=':
+        case '+': zoomGraph(scale * 1.25); break;
+        case '-': zoomGraph(scale / 1.25); break;
+        case '0': fitGraph(); break;
+        case 'Home': centerGraphNode(); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+    let graphFrameSize;
+    new ResizeObserver(([{ contentRect }]) => {
+      const { width, height } = contentRect;
+      if (!graph || !width || !height || (width === graphFrameSize?.width && height === graphFrameSize.height)) return;
+      graphFrameSize = { width, height };
+      if (graphFitted) {
+        fitGraph();
+        return;
+      }
+      const { x, y, scale } = graphCamera;
+      moveGraph(x, y, clamp(scale, minGraphZoom(), maxGraphZoom));
+      revealGraphPosition(graphView.focus);
+    }).observe(graphFrame);
+
+    for (const control of [detailView, detailImage]) control.addEventListener('change', loadDetailDocument);
+    for (const control of [detailOrigin, detailKind]) control.addEventListener('change', renderDetailList);
+    get('detail-search').addEventListener('input', renderDetailList);
+    get('detail-download').addEventListener('click', () => download(detailDocumentId));
+    get('detail-list').addEventListener('click', event => {
+      const button = event.target.closest('button[data-detail-index]');
+      if (!button) return;
+      get('detail-list').querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+      button.setAttribute('aria-pressed', 'true');
+      selectedDetail = visibleDetails[Number(button.dataset.detailIndex)].key;
+      renderDetailRecord();
+    });
+
+    for (const id of ['inventory', 'difference']) get(id).addEventListener('change', renderBom);
+    for (const id of ['scan-image', 'scan-severity']) get(id).addEventListener('change', renderScan);
+    get('bom-search').addEventListener('input', renderBom);
+    get('scan-search').addEventListener('input', renderScan);
+    get('bom-download').addEventListener('click', () => download(inventory.value));
+    get('scan-download').addEventListener('click', () => {
+      const source = get('scan-image').value;
+      download(source === 'audit' ? source : `scan-${source}`);
+    });
+
+    const release = get('release');
+    for (const { version } of releases) release.add(new Option(version, version));
+    function loadRelease() {
+      const data = releases.find(item => item.version === release.value);
+      ({ images, inventories, documents, audit } = data);
+      get('release-context').textContent = data.context;
+      loadImageComparison();
+      const hasScans = images.every(image => documents[`scan-${image.key}`]);
+      get('scan-link').hidden = !hasScans;
+      if (hasScans) loadScanComparison();
+      const previous = detailImage.value;
+      detailImage.replaceChildren(...images.map(image => new Option(image.label, image.key)));
+      detailImage.value = inventories[previous] ? previous : 'chiseled';
+      loadDetailDocument();
+      const previousGraph = graphDocument.value;
+      graphDocument.replaceChildren(new Option('Applicazione', 'app'), ...images.flatMap(image => [
+        new Option(`Immagine · ${image.label}`, image.key),
+        new Option(`Unificata · ${image.label}`, `merged-${image.key}`)
+      ]));
+      if (documents[previousGraph]) graphDocument.value = previousGraph;
+      graph = null;
+      if (!get('grafo-sbom').hidden) loadGraphDocument();
+    }
+    release.addEventListener('change', loadRelease);
+
+    const sections = [...document.querySelectorAll('main section')];
+    const tabs = [...document.querySelectorAll('.tabs a')];
+    function activate() {
+      const activeTab = tabs.find(tab => !tab.hidden && tab.hash === location.hash);
+      const defaultSection = get('scan-link').hidden ? get('dentro-sbom') : sections[0];
+      const selected = activeTab ? get(activeTab.hash.slice(1)) : defaultSection;
+      for (const section of sections) section.hidden = section !== selected;
+      if (selected.id === 'grafo-sbom' && !graph) loadGraphDocument();
+      for (const tab of tabs) {
+        if (tab.hash === `#${selected.id}`) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+      }
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', activate);
+    loadRelease();
+    activate();
+  </script>
+</body>
+</html>

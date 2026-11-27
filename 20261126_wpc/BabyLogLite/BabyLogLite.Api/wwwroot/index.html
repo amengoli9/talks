@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registro poppate · BabyLog Lite</title>
+  <link rel="stylesheet" href="/feedings.css">
+  <script src="/feedings.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="container">BabyLog Lite</div>
+  </header>
+  <main class="container">
+    <h1>Registro poppate</h1>
+    <div class="layout">
+      <section class="card" aria-labelledby="new-heading">
+        <h2 id="new-heading">Nuova poppata</h2>
+        <form id="feeding-form">
+          <label for="milliliters">Quantità (ml)</label>
+          <input id="milliliters" name="milliliters" type="number" inputmode="numeric"
+                 min="1" max="2147483647" step="1" placeholder="120" required>
+          <button type="submit">Registra poppata</button>
+        </form>
+        <p id="form-status" class="status" role="status"></p>
+      </section>
+      <section class="card" aria-labelledby="history-heading">
+        <div class="history-header">
+          <h2 id="history-heading">Poppate registrate</h2>
+          <button id="refresh" class="secondary" type="button">Aggiorna</button>
+        </div>
+        <p id="list-status" class="status" role="status">Caricamento…</p>
+        <ul id="feedings" class="feedings" hidden></ul>
+      </section>
+    </div>
+    <noscript>Attiva JavaScript per registrare e consultare le poppate.</noscript>
+  </main>
+  <template id="feeding-row">
+    <li>
+      <strong></strong>
+      <time></time>
+    </li>
+  </template>
+</body>
+</html>

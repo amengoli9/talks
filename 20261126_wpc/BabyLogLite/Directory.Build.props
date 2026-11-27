@@ -1,0 +1,25 @@
+<Project>
+  <PropertyGroup>
+    <DemoVersion Condition="'$(DemoVersion)' == ''">2.0.0</DemoVersion>
+    <Version>$(DemoVersion)</Version>
+    <TargetFramework>net11.0</TargetFramework>
+    <TargetFramework Condition="'$(DemoVersion)' == '0.8.0'">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(DemoVersion)' == '1.0.0' Or '$(DemoVersion)' == '1.1.0'">net10.0</TargetFramework>
+    <NuGetLockFilePath Condition="'$(TargetFramework)' == 'net8.0'">packages.net8.lock.json</NuGetLockFilePath>
+    <NuGetLockFilePath Condition="'$(TargetFramework)' == 'net10.0'">packages.net10.lock.json</NuGetLockFilePath>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+	  
+	  
+	  
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    
+	  
+	 <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>moderate</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1900;NU1904;NU1905</WarningsAsErrors>
+    <WarningsAsErrors Condition="'$(DemoVersion)' != '0.8.0' Or '$(TargetFramework)' != 'net8.0' Or '$(HistoricalInventory)' != 'true'">$(WarningsAsErrors);NU1902</WarningsAsErrors>
+    <WarningsAsErrors Condition="('$(TargetFramework)' != 'net8.0' And '$(TargetFramework)' != 'net10.0') Or '$(HistoricalInventory)' != 'true'">$(WarningsAsErrors);NU1903</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

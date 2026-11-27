@@ -1,5 +1,21 @@
 # Dependency-Track in locale
 
+## BabyLog Lite con un comando
+
+Dalla cartella `20261126_wpc`, con Docker Desktop avviato e gli SBOM già generati:
+
+```powershell
+./scripts/start-babylog-lite-demo.ps1
+```
+
+Il comando avvia la demo locale, aspetta che l'advisory sia presente e importa le quattro release per entrambe le immagini. Quando compare la tabella dei risultati, apri Dependency-Track con utente e password `admin` e cerca `GHSA-2m69-gcr7-jv3q` per SQLite (`CVE-2025-6965`). In **Affected Projects** sono attese le sei combinazioni storiche, comprese le due della 0.8.0 su .NET 8. Il comando usa lo snapshot OSV NuGet locale oppure lo scarica se manca. [Dependency-Track](http://localhost:8090)
+
+Per il confronto applicativo della 0.8.0, cerca `GHSA-g94r-2vxg-569j` per OpenTelemetry e `GHSA-qj66-m88j-hmgj` per la cache portata da EF Core. Nel report NuGet Audit della soluzione possono comparire anche finding di progetti intermedi che non entrano nello SBOM dell'API. [Advisory OpenTelemetry](https://github.com/advisories/GHSA-g94r-2vxg-569j) · [Advisory cache in memoria](https://github.com/advisories/GHSA-qj66-m88j-hmgj)
+
+Per l'exporter OTLP, cerca `GHSA-4625-4j76-fww9` e apri **Affected Projects**. Il record GitHub mostra `babylog-lite` e `babylog-lite-standard` alla 0.8.0. Nel mirror della demo, il record NVD `CVE-2026-42191` ha un conteggio separato di zero. [Advisory OTLP](https://github.com/advisories/GHSA-4625-4j76-fww9)
+
+## Avvio e bootstrap di BabyLog
+
 ```powershell
 ./scripts/start-dependency-track.ps1
 ./scripts/bootstrap-dependency-track.ps1

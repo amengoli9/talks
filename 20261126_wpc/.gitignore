@@ -4,6 +4,7 @@
 .tools/
 .secrets/
 **/data/
+!BabyLog.Infrastructure/Data/
 .vs/
 *.user
 .env

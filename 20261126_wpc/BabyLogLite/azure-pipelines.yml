@@ -1,0 +1,67 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: ubuntu-24.04
+
+variables:
+  projectDir: '$(Build.SourcesDirectory)/20261126_wpc/BabyLogLite'
+
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: Prepara .NET 11
+    inputs:
+      packageType: sdk
+      version: '11.0.100'
+
+  - bash: |
+      set -e
+      dotnet publish BabyLogLite.Api -c Release -p:NuGetAudit=false -o .artifacts/publish/2.0.0
+      docker build -t babylog-lite:demo .
+    displayName: Pubblica l’app .NET 11 e crea l’immagine Chiseled
+    workingDirectory: '$(projectDir)'
+
+  - bash: |
+      set -e
+      dotnet tool restore --configfile nuget.config
+      dotnet tool run dotnet-CycloneDX -- BabyLogLite.Api/BabyLogLite.Api.csproj \
+        --disable-package-restore --output sbom --filename app.json \
+        --output-format Json --spec-version 1.6 --set-name babylog-lite-app --set-version 2.0.0
+    displayName: Genera app.json dai pacchetti NuGet
+    workingDirectory: '$(projectDir)'
+    env:
+      DOTNET_ROLL_FORWARD: Major # Consente a CycloneDX di usare il runtime .NET 11.
+
+  - bash: |
+      set -e
+      docker save -o "$AGENT_TEMPDIRECTORY/babylog-lite.tar" babylog-lite:demo
+      docker run --rm -v "$AGENT_TEMPDIRECTORY/babylog-lite.tar:/image.tar:ro" -v "$PWD/sbom:/sbom" \
+        aquasec/trivy:0.76.2 image --input /image.tar --skip-dirs /app \
+        --format cyclonedx --output /sbom/image.json
+    displayName: Genera image.json con Ubuntu e il runtime .NET
+    workingDirectory: '$(projectDir)'
+
+  - bash: |
+      docker run --rm -v "$PWD/sbom:/sbom" cyclonedx/cyclonedx-cli:0.33.1 merge \
+        --input-files /sbom/app.json /sbom/image.json --output-file /sbom/merged.json \
+        --output-format json --output-version v1_6 \
+        --hierarchical --name babylog-lite --version 2.0.0
+    displayName: Unisci i due inventari in merged.json
+    workingDirectory: '$(projectDir)'
+
+  - publish: '$(projectDir)/sbom'
+    artifact: babylog-lite-demo-sbom
+    displayName: Rendi scaricabili i tre SBOM
+
+  - bash: |
+      set -e
+      app_version=$(jq -r '.metadata.component.version' sbom/merged.json)
+      sbom_version=$(jq -r '.version // 1' sbom/merged.json)
+      echo az storage blob upload --auth-mode login \
+        --account-name contosodemosbom --container-name sbom \
+        --name "babylog-lite/$app_version/sbom-v$sbom_version.json" \
+        --file sbom/merged.json
+    displayName: Simula la pubblicazione su Azure Blob Storage
+    workingDirectory: '$(projectDir)'

@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #1b332d;
+  background: #f7f7f1;
+}
+
+body { margin: 0; }
+
+.container {
+  width: min(100% - 2rem, 63rem);
+  margin-inline: auto;
+}
+
+.masthead {
+  padding-block: 1rem;
+  color: #fff;
+  background: #194437;
+  font-weight: 680;
+}
+
+main { padding-block: clamp(2rem, 6vw, 4rem); }
+
+h1 {
+  margin: 0 0 1.5rem;
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.card {
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border: 1px solid #dce5db;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+form {
+  display: grid;
+  gap: .6rem;
+  margin-top: 1.25rem;
+}
+
+label { font-weight: 600; }
+
+input, button {
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  border-radius: .5rem;
+  font: inherit;
+}
+
+input {
+  width: 100%;
+  padding: .5rem .7rem;
+  border: 1px solid #9eafa4;
+  color: inherit;
+  background: #fbfcfa;
+}
+
+button {
+  padding: .5rem .85rem;
+  border: 1px solid transparent;
+  color: #fff;
+  background: #225747;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) { background: #183e33; }
+button:disabled { opacity: .65; cursor: wait; }
+button:focus-visible, input:focus-visible { outline: 3px solid #497a8d; outline-offset: 2px; }
+form button { margin-top: .2rem; }
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+}
+
+.secondary {
+  border-color: #b1c3b7;
+  color: #194437;
+  background: #fff;
+}
+
+.secondary:hover:not(:disabled) { background: #edf4ee; }
+
+.status { margin: .85rem 0 0; color: #4a5d54; }
+.status:empty { margin: 0; }
+.status.error { color: #a4312b; }
+
+.feedings { margin: .75rem 0 0; padding: 0; list-style: none; }
+
+.feedings li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  padding: .75rem 0;
+  border-top: 1px solid #e0e8e1;
+}
+
+.feedings li:last-child { padding-bottom: 0; }
+.feedings strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.feedings time { color: #4a5d54; }
+
+@media (max-width: 42rem) {
+  .layout { grid-template-columns: 1fr; }
+}

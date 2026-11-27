@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BabyLogLite.Core/BabyLogLite.Core.csproj" />
+  <Project Path="BabyLogLite.Sqlite/BabyLogLite.Sqlite.csproj" />
+  <Project Path="BabyLogLite.Api/BabyLogLite.Api.csproj" />
+  <Project Path="BabyLogLite.Tests/BabyLogLite.Tests.csproj" />
+</Solution>

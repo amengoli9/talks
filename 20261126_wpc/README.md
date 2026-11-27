@@ -55,4 +55,8 @@ Per mostrare anche il monitoraggio a SBOM invariata, esegui `./scripts/demo-moni
 
 ## Demo dopo la sessione
 
+[Guida pratica SBOM](docs/guida-sbom.md) per rifare il laboratorio con BabyLogLite e applicarlo al tuo progetto .NET.
+
+[BabyLog Lite](BabyLogLite/README.md) usa .NET 11. Dalla cartella della sessione compilalo con `./scripts/build-babylog-lite.ps1`.
+
 [BabyLog distribuito](Distributed/README.md) usa una solution separata con due servizi esagonali, RabbitMQ e autenticazione Keycloak. Lo script demo mostra il ritardo del riepilogo durante un’interruzione del broker e il recupero al riavvio.

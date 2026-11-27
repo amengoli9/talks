@@ -1,0 +1,27 @@
+@BabyLogLiteApi_HostAddress = http://localhost:5083
+
+# Elenca le poppate. Ripeti questa richiesta dopo la POST.
+GET {{BabyLogLiteApi_HostAddress}}/feedings
+Accept: application/json
+
+###
+
+# Registra una poppata. Risposta attesa 201 Created.
+POST {{BabyLogLiteApi_HostAddress}}/feedings
+Content-Type: application/json
+Accept: application/json
+
+{
+  "milliliters": 120
+}
+
+###
+
+# Verifica la validazione. Risposta attesa 400 Bad Request.
+POST {{BabyLogLiteApi_HostAddress}}/feedings
+Content-Type: application/json
+Accept: application/problem+json
+
+{
+  "milliliters": 0
+}

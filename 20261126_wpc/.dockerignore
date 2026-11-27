@@ -5,10 +5,16 @@
 !nuget.config
 !BabyLog
 !BabyLog/**
+!BabyLog.Domain
+!BabyLog.Domain/**
+!BabyLog.Infrastructure
+!BabyLog.Infrastructure/**
 !containers
 !containers/**
 **/bin
 **/obj
 **/data
+!BabyLog.Infrastructure/Data
+!BabyLog.Infrastructure/Data/**
 **/.env
 **/.env.*
