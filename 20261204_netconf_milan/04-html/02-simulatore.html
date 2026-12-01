@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulatore della pipeline standard</title>
+<style>
+/* Pagina autonoma: nessuna risorsa esterna, funziona senza rete. */
+:root {
+    color-scheme: light;
+    --page: #e8ecf1;
+    --surface: #fcfcfb;
+    --ink: #14171c;
+    --ink-2: #4c5562;
+    --line: #d2d8df;
+
+    /* un colore per strato, gli stessi della pagina "Anatomia" */
+    --l1: #2a78d6;
+    --l2: #eb6834;
+    --l3: #1baf7a;
+    --l4: #eda100;
+    --l5: #e87ba4;
+
+    /* esiti */
+    --good: #0ca30c;
+    --bad: #d03b3b;
+    --wait: #b9c0c9;
+
+    --display: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --page: #0d0f12;
+        --surface: #1a1a19;
+        --ink: #f0efec;
+        --ink-2: #c3c2b7;
+        --line: #33363b;
+        --l1: #3987e5;
+        --l2: #d95926;
+        --l3: #199e70;
+        --l4: #c98500;
+        --l5: #d55181;
+        --wait: #4a4f57;
+    }
+}
+
+* { box-sizing: border-box; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1.5rem 1.25rem;
+    background: var(--page);
+    color: var(--ink);
+    font: 20px/1.45 var(--body);
+}
+
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+}
+
+h1 { font: 600 2.1rem/1.1 var(--display); }
+nav a { color: var(--ink); font-weight: 600; text-underline-offset: 0.2em; margin-left: 1.5rem; }
+
+button {
+    font: 600 1.05rem/1 var(--body);
+    padding: 0.75rem 1.1rem;
+    border: 2px solid var(--line);
+    border-radius: 0.4rem;
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+button:hover { border-color: var(--ink-2); }
+button:disabled { opacity: 0.4; cursor: default; }
+button[aria-checked="true"], button.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+.scenarios, .transport { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.transport .count { margin-left: auto; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* ---------- il percorso della richiesta ---------- */
+
+.route {
+    position: relative;
+    padding: 4.2rem 1rem 1.1rem;
+    background: var(--surface);
+    border-radius: 0.6rem;
+}
+
+.rail {
+    position: absolute;
+    top: 2.1rem;
+    left: calc(1rem + 100% / 14 - 2rem / 14);
+    right: calc(1rem + 100% / 14 - 2rem / 14);
+    height: 3px;
+    background: var(--line);
+}
+
+.token {
+    position: absolute;
+    top: 2.1rem;
+    left: 0;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin: -1.3rem 0 0 -1.3rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 3px solid var(--surface);
+    background: var(--ink);
+    color: var(--surface);
+    font: 700 1.3rem/1 var(--body);
+    transition: left 0.6s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s;
+}
+
+.token[data-kind="ok"] { background: var(--good); color: #fff; }
+.token[data-kind="err"] { background: var(--bad); color: #fff; }
+
+.stations {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+    list-style: none;
+}
+
+.station {
+    min-height: 7.2rem;
+    padding: 0.7rem 0.7rem 0.8rem;
+    border: 2px solid var(--line);
+    border-top: 0.5rem solid var(--c, var(--ink));
+    border-radius: 0.5rem;
+    transition: border-color 0.3s, background-color 0.3s;
+}
+
+.station h2 { font: 600 1.1rem/1.2 var(--display); }
+.station p { margin-top: 0.4rem; color: var(--ink-2); font-size: 0.92rem; line-height: 1.3; min-height: 2.4em; }
+
+.station.is-active {
+    border-color: var(--c, var(--ink));
+    background: color-mix(in srgb, var(--c, var(--ink)) 12%, var(--surface));
+}
+
+.station.is-active p { color: var(--ink); font-weight: 600; }
+.station.edge { border-top-color: var(--ink); }
+
+/* ---------- il racconto ---------- */
+
+.story {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem 2rem;
+    align-items: center;
+    padding: 1.2rem 1.5rem;
+    background: var(--surface);
+    border-radius: 0.6rem;
+}
+
+.say { font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1.3; max-width: 40ch; }
+
+.clock { text-align: right; color: var(--ink-2); white-space: nowrap; }
+.clock strong { display: block; font: 600 3rem/1 var(--display); color: var(--ink); }
+
+/* ---------- la linea del tempo ---------- */
+
+.timeline { padding: 1rem 1.5rem 1.1rem; background: var(--surface); border-radius: 0.6rem; }
+
+.timeline-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 2rem; }
+.timeline h2 { font: 600 1.15rem/1.2 var(--display); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; list-style: none; color: var(--ink-2); font-size: 0.92rem; }
+.legend i { display: inline-block; width: 0.85rem; height: 0.85rem; margin-right: 0.4rem; border-radius: 2px; vertical-align: -0.05em; }
+
+.bar { position: relative; height: 2.4rem; margin-top: 1.9rem; border-radius: 0.3rem; background: var(--page); }
+
+.segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    min-width: 0.5rem;
+    border-radius: 0.25rem;
+    border: 2px solid var(--surface);
+}
+
+.segment[data-kind="ok"] { background: var(--good); }
+.segment[data-kind="fail"] { background: var(--bad); }
+.segment[data-kind="wait"] { background: repeating-linear-gradient(135deg, var(--wait) 0 6px, transparent 6px 12px); }
+
+.segment span {
+    position: absolute;
+    bottom: calc(100% + 0.3rem);
+    left: 0;
+    color: var(--ink-2);
+    font-size: 0.85rem;
+    white-space: nowrap;
+}
+
+/* l'etichetta dell'attesa sta dentro la sua barra, così non si confonde con il numero del tentativo */
+.segment[data-kind="wait"] span {
+    bottom: auto;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 0 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--surface);
+    color: var(--ink);
+}
+.segment[data-kind="wait"] span:empty { display: none; }
+
+.mark { position: absolute; top: -0.4rem; bottom: -0.4rem; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ink); }
+.mark span { position: absolute; bottom: calc(100% + 0.15rem); left: 50%; transform: translateX(-50%); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.mark.at-end span { left: auto; right: 0; transform: none; }
+.mark.at-start span { left: 0; transform: none; }
+
+.axis { display: flex; justify-content: space-between; margin-top: 0.3rem; color: var(--ink-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+kbd { padding: 0.05em 0.4em; border: 1px solid var(--ink-2); border-radius: 0.25em; font: inherit; }
+.keys { color: var(--ink-2); font-size: 0.9rem; }
+
+:focus-visible { outline: 3px solid var(--l1); outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+    .stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .rail, .token { display: none; }
+    .route { padding-top: 1rem; }
+    .story { grid-template-columns: minmax(0, 1fr); }
+    .clock { text-align: left; }
+}
+
+@media (prefers-reduced-motion: reduce) { .token, .station { transition: none; } }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Una richiesta dentro la pipeline standard</h1>
+    <nav>
+        <a href="index.html">Indice</a>
+        <a href="01-anatomia.html">Anatomia</a>
+    </nav>
+</header>
+
+<div class="scenarios" id="scenarios" role="radiogroup" aria-label="Scenario"></div>
+
+<section class="route" aria-label="Il percorso della richiesta">
+    <div class="rail"></div>
+    <div class="token" id="token" data-kind="req" aria-hidden="true"></div>
+    <ol class="stations" id="stations"></ol>
+</section>
+
+<section class="story">
+    <p class="say" id="say" aria-live="polite"></p>
+    <p class="clock">tempo trascorso<strong id="clock"></strong></p>
+</section>
+
+<section class="timeline">
+    <div class="timeline-head">
+        <h2>Cosa è successo, nel tempo</h2>
+        <ul class="legend">
+            <li><i style="background: var(--good)"></i>tentativo riuscito</li>
+            <li><i style="background: var(--bad)"></i>tentativo fallito</li>
+            <li><i style="background: repeating-linear-gradient(135deg, var(--wait) 0 4px, transparent 4px 8px)"></i>attesa prima di riprovare</li>
+            <li><i style="background: var(--ink); width: 4px"></i>intervento immediato di uno strato</li>
+        </ul>
+    </div>
+    <div class="bar" id="bar"></div>
+    <div class="axis" id="axis"></div>
+</section>
+
+<div class="transport">
+    <button type="button" id="back">Indietro</button>
+    <button type="button" id="next" class="primary">Avanti</button>
+    <button type="button" id="auto">Automatico</button>
+    <button type="button" id="restart">Ricomincia</button>
+    <span class="keys"><kbd>←</kbd> <kbd>→</kbd> passo &nbsp; <kbd>Spazio</kbd> automatico &nbsp; <kbd>1</kbd>–<kbd>5</kbd> scenario</span>
+    <span class="count" id="count"></span>
+</div>
+
+<script>
+// Le stazioni del percorso: il client, i cinque strati (dall'esterno all'interno), il servizio.
+const CLIENT = 0, LIMITER = 1, TOTAL = 2, RETRY = 3, BREAKER = 4, ATTEMPT = 5, SERVICE = 6;
+
+const STATIONS = [
+    { name: "Client", edge: true },
+    { name: "Rate limiter", color: "--l1" },
+    { name: "Timeout totale", color: "--l2" },
+    { name: "Retry", color: "--l3" },
+    { name: "Circuit breaker", color: "--l4" },
+    { name: "Timeout per tentativo", color: "--l5" },
+    { name: "Servizio", edge: true }
+];
+
+// Un passo: dove si trova la richiesta (at), cosa raccontiamo (say), com'è il gettone
+// (req = richiesta, ok = risposta buona, err = errore), il tempo trascorso in secondi (t),
+// cosa mostrano le stazioni (status) e cosa si aggiunge alla linea del tempo (add).
+// I tempi sono quelli di default: retry con attese di circa 2, 4, 8 secondi,
+// timeout per tentativo 10 s, timeout totale 30 s, circuit breaker aperto per 5 s.
+
+// L'ingresso è uguale in quasi tutti gli scenari: lo scriviamo una volta sola.
+const enter = () => [
+    { at: CLIENT, t: 0, say: "Il client manda una richiesta." },
+    { at: LIMITER, say: "Rate limiter: ci sono altre richieste in corso, ma c'è posto. Passa.", status: { [LIMITER]: "1 di 1.000 in corso" } },
+    { at: TOTAL, say: "Timeout totale: parte il cronometro dei 30 secondi per l'intera richiesta.", status: { [TOTAL]: "30 s a disposizione" } },
+    { at: RETRY, say: "Retry: è il primo tentativo.", status: { [RETRY]: "tentativo 1 di 4" } },
+    { at: BREAKER, say: "Circuit breaker: è chiuso, quindi lascia passare.", status: { [BREAKER]: "chiuso" } },
+    { at: ATTEMPT, say: "Timeout per tentativo: parte il cronometro dei 10 secondi per questo tentativo.", status: { [ATTEMPT]: "10 s a disposizione" } }
+];
+
+const SCENARIOS = [
+    {
+        name: "Tutto ok",
+        scale: 0.1,
+        steps: [
+            ...enter(),
+            { at: SERVICE, kind: "ok", t: 0.05, say: "Il servizio risponde 200 in 50 millisecondi.", status: { [SERVICE]: "200 OK" },
+              add: [{ kind: "ok", from: 0, to: 0.05, label: "tentativo 1" }] },
+            { at: BREAKER, kind: "ok", say: "Al ritorno il circuit breaker segna un successo.", status: { [BREAKER]: "chiuso · 1 successo" } },
+            { at: CLIENT, kind: "ok", say: "Il client ha la sua risposta. Gli strati c'erano tutti, ma nessuno è dovuto intervenire." }
+        ]
+    },
+    {
+        name: "Errore transitorio",
+        scale: 7,
+        steps: [
+            ...enter(),
+            { at: SERVICE, kind: "err", t: 0.05, say: "Il servizio risponde 500.", status: { [SERVICE]: "500" },
+              add: [{ kind: "fail", from: 0, to: 0.05, label: "1" }] },
+            { at: BREAKER, kind: "err", say: "Circuit breaker: segna un errore. Uno solo non basta ad aprirlo.", status: { [BREAKER]: "chiuso · 1 errore" } },
+            { at: RETRY, kind: "err", t: 2.05, say: "Retry: un 500 è un errore transitorio. Aspetto circa 2 secondi e riprovo.", status: { [RETRY]: "attesa di 2 s" },
+              add: [{ kind: "wait", from: 0.05, to: 2.05, label: "attesa 2 s" }] },
+            { at: ATTEMPT, say: "Secondo tentativo: ripassa dal circuit breaker e dal timeout per tentativo, che riparte da 10 secondi.",
+              status: { [RETRY]: "tentativo 2 di 4", [ATTEMPT]: "10 s a disposizione" } },
+            { at: SERVICE, kind: "err", t: 2.1, say: "Il servizio risponde ancora 500.", status: { [BREAKER]: "chiuso · 2 errori" },
+              add: [{ kind: "fail", from: 2.05, to: 2.1, label: "2" }] },
+            { at: RETRY, kind: "err", t: 6.1, say: "Retry: l'attesa raddoppia. Circa 4 secondi, poi riprovo.", status: { [RETRY]: "attesa di 4 s" },
+              add: [{ kind: "wait", from: 2.1, to: 6.1, label: "attesa 4 s" }] },
+            { at: SERVICE, kind: "ok", t: 6.15, say: "Terzo tentativo: stavolta il servizio risponde 200.", status: { [RETRY]: "tentativo 3 di 4", [SERVICE]: "200 OK" },
+              add: [{ kind: "ok", from: 6.1, to: 6.15, label: "3" }] },
+            { at: CLIENT, kind: "ok", say: "Il client riceve 200 dopo circa 6 secondi. I due errori non li ha mai visti." }
+        ]
+    },
+    {
+        name: "Servizio lento",
+        scale: 30,
+        steps: [
+            ...enter(),
+            { at: SERVICE, say: "Il servizio riceve la richiesta, ma è lento: gli servirebbero 15 secondi.", status: { [SERVICE]: "sta lavorando" } },
+            { at: ATTEMPT, kind: "err", t: 10, say: "Timeout per tentativo: 10 secondi sono passati. Annullo la chiamata.", status: { [ATTEMPT]: "scaduto" },
+              add: [{ kind: "fail", from: 0, to: 10, label: "tentativo 1, tagliato a 10 s" }] },
+            { at: RETRY, kind: "err", t: 12, say: "Retry: anche un timeout è un errore transitorio. Aspetto 2 secondi e riprovo.",
+              status: { [BREAKER]: "chiuso · 1 errore", [RETRY]: "attesa di 2 s" },
+              add: [{ kind: "wait", from: 10, to: 12, label: "" }] },
+            { at: SERVICE, say: "Secondo tentativo. Il servizio è ancora lento.", status: { [RETRY]: "tentativo 2 di 4", [ATTEMPT]: "10 s a disposizione" } },
+            { at: ATTEMPT, kind: "err", t: 22, say: "Timeout per tentativo: scaduto di nuovo. Siamo a 22 secondi dall'inizio.", status: { [ATTEMPT]: "scaduto" },
+              add: [{ kind: "fail", from: 12, to: 22, label: "tentativo 2, tagliato a 10 s" }] },
+            { at: RETRY, kind: "err", t: 26, say: "Retry: aspetto 4 secondi e riprovo.", status: { [BREAKER]: "chiuso · 2 errori", [RETRY]: "attesa di 4 s" },
+              add: [{ kind: "wait", from: 22, to: 26, label: "" }] },
+            { at: SERVICE, say: "Terzo tentativo, a 26 secondi dall'inizio.", status: { [RETRY]: "tentativo 3 di 4", [ATTEMPT]: "10 s a disposizione" } },
+            { at: TOTAL, kind: "err", t: 30, say: "Timeout totale: i 30 secondi sono finiti. Annullo tutto, tentativo in corso compreso.", status: { [TOTAL]: "scaduto" },
+              add: [{ kind: "fail", from: 26, to: 30, label: "3" }, { kind: "mark", at: 30, label: "timeout totale" }] },
+            { at: CLIENT, kind: "err", say: "Il client riceve un errore di timeout dopo 30 secondi. Mai di più, qualunque cosa succeda dentro." }
+        ]
+    },
+    {
+        name: "Servizio giù",
+        scale: 6,
+        steps: [
+            { at: CLIENT, t: 0, say: "Il servizio ha appena smesso di rispondere. Negli ultimi 30 secondi: 99 chiamate, 9 fallite.",
+              status: { [BREAKER]: "chiuso · 9 errori su 99" } },
+            { at: ATTEMPT, say: "La richiesta attraversa tutti gli strati, come sempre.",
+              status: { [LIMITER]: "1 di 1.000 in corso", [TOTAL]: "30 s a disposizione", [RETRY]: "tentativo 1 di 4", [ATTEMPT]: "10 s a disposizione" } },
+            { at: SERVICE, kind: "err", t: 0.05, say: "Il servizio risponde 503.", status: { [SERVICE]: "503" },
+              add: [{ kind: "fail", from: 0, to: 0.05, label: "1" }] },
+            { at: BREAKER, kind: "err", say: "Circuit breaker: 10 errori su 100, il 10%. Soglia raggiunta: mi apro per 5 secondi.", status: { [BREAKER]: "APERTO per 5 s" } },
+            { at: RETRY, kind: "err", t: 2.05, say: "Retry: un 503 è transitorio. Aspetto 2 secondi e riprovo.", status: { [RETRY]: "attesa di 2 s" },
+              add: [{ kind: "wait", from: 0.05, to: 2.05, label: "attesa 2 s" }] },
+            { at: BREAKER, kind: "err", say: "Secondo tentativo, ma il circuito è aperto: rifiutato subito, senza chiamare il servizio.", status: { [RETRY]: "tentativo 2 di 4" },
+              add: [{ kind: "mark", at: 2.05, label: "circuito aperto" }] },
+            { at: CLIENT, kind: "err", say: "Un circuito aperto non si ritenta: il client riceve subito l'errore. Il servizio, intanto, respira." },
+            { at: CLIENT, t: 3, say: "Un secondo dopo arriva un'altra richiesta.", status: { [RETRY]: "tentativo 1 di 4" } },
+            { at: BREAKER, kind: "err", say: "Arriva al circuit breaker e torna indietro in meno di un millisecondo. Il servizio non la vede nemmeno.",
+              add: [{ kind: "mark", at: 3, label: "rifiutata" }] },
+            { at: BREAKER, t: 5.05, say: "Passati i 5 secondi dall'apertura il circuito si socchiude: lascia passare una sola richiesta di prova.", status: { [BREAKER]: "semiaperto" },
+              add: [{ kind: "mark", at: 5.05, label: "prova" }] },
+            { at: SERVICE, say: "Se il servizio risponde, il circuito si richiude. Se fallisce ancora, si riapre per altri 5 secondi.", status: { [SERVICE]: "risponderà?" } }
+        ]
+    },
+    {
+        name: "Troppe richieste",
+        scale: 0.1,
+        steps: [
+            { at: CLIENT, t: 0, say: "Momento di punta: questo client ha già 1.000 richieste in corso verso il servizio.", status: { [LIMITER]: "1.000 di 1.000 in corso" } },
+            { at: LIMITER, kind: "err", say: "Rate limiter: non c'è posto, e la coda è lunga zero. Rifiuto subito.", status: { [LIMITER]: "pieno" },
+              add: [{ kind: "mark", at: 0, label: "rifiutata dal rate limiter" }] },
+            { at: CLIENT, kind: "err", say: "Il client riceve subito un errore. Nessun altro strato è stato toccato e il servizio non ha ricevuto un'altra chiamata." },
+            { at: CLIENT, kind: "err", say: "Perché rifiutare? Mille richieste in attesa consumano memoria e connessioni di chi chiama. Meglio un no veloce che cadere." }
+        ]
+    }
+];
+
+const TOKEN_SIGN = { req: "→", ok: "✓", err: "✕" };
+
+const element = id => document.getElementById(id);
+const scenariosElement = element("scenarios"), stationsElement = element("stations"), token = element("token");
+const say = element("say"), clock = element("clock"), bar = element("bar"), axis = element("axis"), count = element("count");
+const backButton = element("back"), nextButton = element("next"), autoButton = element("auto"), restartButton = element("restart");
+
+let scenario = 0, step = 0, timer = null;
+
+// --- costruzione (una volta sola) ---
+
+SCENARIOS.forEach((item, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("role", "radio");
+    button.textContent = item.name;
+    button.addEventListener("click", () => choose(index));
+    scenariosElement.append(button);
+});
+
+STATIONS.forEach(station => {
+    const item = document.createElement("li");
+    item.className = "station" + (station.edge ? " edge" : "");
+    if (station.color) item.style.setProperty("--c", `var(${station.color})`);
+    item.innerHTML = `<h2>${station.name}</h2><p></p>`;
+    stationsElement.append(item);
+});
+
+// --- disegno: ricostruisce tutto dal passo 0 al passo corrente, così "Indietro" e il cambio
+//     di scenario non lasciano mai stato residuo ---
+
+const seconds = value => value.toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " s";
+const percent = (value, scale) => Math.min(100, value / scale * 100) + "%";
+
+function render() {
+    const current = SCENARIOS[scenario];
+    const done = current.steps.slice(0, step + 1);
+    const now = current.steps[step];
+
+    [...scenariosElement.children].forEach((button, index) => button.setAttribute("aria-checked", index === scenario));
+
+    // stazioni
+    const status = Object.assign({}, ...done.map(item => item.status ?? {}));
+    [...stationsElement.children].forEach((item, index) => {
+        item.classList.toggle("is-active", index === now.at);
+        item.querySelector("p").textContent = status[index] ?? "";
+    });
+
+    // gettone
+    const kind = now.kind ?? "req";
+    token.dataset.kind = kind;
+    token.textContent = TOKEN_SIGN[kind];
+    const railWidth = stationsElement.clientWidth, slot = railWidth / STATIONS.length;
+    token.style.left = `${stationsElement.offsetLeft + slot * (now.at + 0.5)}px`;
+
+    // racconto e orologio
+    say.textContent = now.say;
+    const elapsed = Math.max(...done.map(item => item.t ?? 0));
+    clock.textContent = seconds(elapsed);
+
+    // linea del tempo
+    bar.replaceChildren();
+    done.flatMap(item => item.add ?? []).forEach(entry => {
+        const node = document.createElement("div");
+        const label = document.createElement("span");
+        label.textContent = entry.label;
+
+        if (entry.kind === "mark") {
+            node.className = "mark" + (entry.at >= current.scale * 0.85 ? " at-end" : entry.at <= current.scale * 0.15 ? " at-start" : "");
+            node.style.left = percent(entry.at, current.scale);
+        } else {
+            node.className = "segment";
+            node.dataset.kind = entry.kind;
+            node.style.left = percent(entry.from, current.scale);
+            node.style.width = percent(entry.to - entry.from, current.scale);
+            node.title = `${entry.label || entry.kind}: da ${seconds(entry.from)} a ${seconds(entry.to)}`;
+        }
+
+        node.append(label);
+        bar.append(node);
+    });
+    axis.innerHTML = [0, 0.25, 0.5, 0.75, 1].map(part => `<span>${seconds(current.scale * part)}</span>`).join("");
+
+    // comandi
+    backButton.disabled = step === 0;
+    nextButton.disabled = step === current.steps.length - 1;
+    autoButton.textContent = timer ? "Pausa" : "Automatico";
+    count.textContent = `passo ${step + 1} di ${current.steps.length}`;
+}
+
+// --- comandi ---
+
+function stopAuto() {
+    clearInterval(timer);
+    timer = null;
+}
+
+function go(delta) {
+    const last = SCENARIOS[scenario].steps.length - 1;
+    step = Math.max(0, Math.min(last, step + delta));
+    if (step === last) stopAuto();
+    render();
+}
+
+function choose(index) {
+    stopAuto();
+    scenario = index;
+    step = 0;
+    render();
+}
+
+function toggleAuto() {
+    if (timer) {
+        stopAuto();
+    } else {
+        if (step === SCENARIOS[scenario].steps.length - 1) step = 0;
+        timer = setInterval(() => go(1), 2200);
+    }
+    render();
+}
+
+backButton.addEventListener("click", () => { stopAuto(); go(-1); });
+nextButton.addEventListener("click", () => { stopAuto(); go(1); });
+autoButton.addEventListener("click", toggleAuto);
+restartButton.addEventListener("click", () => choose(scenario));
+
+document.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight") { stopAuto(); go(1); }
+    else if (event.key === "ArrowLeft") { stopAuto(); go(-1); }
+    else if (event.key === " ") { toggleAuto(); }
+    else if (event.key === "Home") { choose(scenario); }
+    else if (event.key >= "1" && event.key <= String(SCENARIOS.length)) { choose(Number(event.key) - 1); }
+    else return;
+    event.preventDefault();
+});
+
+window.addEventListener("resize", render);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La pipeline standard di resilienza</title>
+<style>
+/* Pagina autonoma: nessuna risorsa esterna, funziona senza rete. */
+:root {
+    color-scheme: light;
+    --page: #e8ecf1;
+    --surface: #fcfcfb;
+    --ink: #14171c;
+    --ink-2: #4c5562;
+    --l1: #2a78d6; --l2: #eb6834; --l3: #1baf7a; --l4: #eda100; --l5: #e87ba4;
+    --display: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --page: #0d0f12;
+        --surface: #1a1a19;
+        --ink: #f0efec;
+        --ink-2: #c3c2b7;
+        --l1: #3987e5; --l2: #d95926; --l3: #199e70; --l4: #c98500; --l5: #d55181;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    align-content: center;
+    gap: 2.5rem;
+    padding: 2rem clamp(1.5rem, 8vw, 8rem);
+    background: var(--page);
+    color: var(--ink);
+    font: 22px/1.45 var(--body);
+}
+
+h1 { margin: 0; font: 600 clamp(2.4rem, 6vw, 4.6rem)/1.05 var(--display); max-width: 16ch; }
+p { margin: 0; }
+.lead { margin-top: 1rem; color: var(--ink-2); max-width: 46ch; }
+
+/* i cinque strati, come firma della pagina */
+.stripes { display: flex; height: 0.6rem; max-width: 34rem; border-radius: 0.3rem; overflow: hidden; }
+.stripes i { flex: 1; }
+
+.pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; max-width: 60rem; }
+
+.pages a {
+    display: block;
+    padding: 1.3rem 1.5rem 1.5rem;
+    border-radius: 0.6rem;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    border: 3px solid transparent;
+}
+
+.pages a:hover, .pages a:focus-visible { border-color: var(--ink); outline: none; }
+.pages strong { display: block; font: 600 1.7rem/1.15 var(--display); }
+.pages span { display: block; margin-top: 0.4rem; color: var(--ink-2); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+
+<div>
+    <h1>La pipeline standard di resilienza</h1>
+    <p class="lead">Cosa c'è dentro <code>AddStandardResilienceHandler()</code>, e cosa fa a una richiesta quando il servizio dall'altra parte non collabora.</p>
+</div>
+
+<div class="stripes" aria-hidden="true">
+    <i style="background: var(--l1)"></i><i style="background: var(--l2)"></i><i style="background: var(--l3)"></i><i style="background: var(--l4)"></i><i style="background: var(--l5)"></i>
+</div>
+
+<nav class="pages">
+    <a href="01-anatomia.html">
+        <strong>Anatomia</strong>
+        <span>I cinque strati, in che ordine sono e perché.</span>
+    </a>
+    <a href="02-simulatore.html">
+        <strong>Simulatore</strong>
+        <span>Una richiesta seguita passo per passo in cinque scenari.</span>
+    </a>
+</nav>
+
+</body>
+</html>

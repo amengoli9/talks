@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- API sperimentali di .NET 11 usate dal lab:
+         EXTEXP0001 = retry budget, EXTEXP0003 = Description sugli attributi delle metriche -->
+    <NoWarn>$(NoWarn);EXTEXP0001;EXTEXP0003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Polly arriva solo come dipendenza transitiva di questo pacchetto -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="11.0.1" />
+    <!-- Riferimento diretto perché porta il generatore di codice delle metriche -->
+    <PackageReference Include="Microsoft.Extensions.Telemetry.Abstractions" Version="11.0.1" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.21.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,295 @@
+@page "/"
+@implements IDisposable
+@inject LabStats Stats
+@inject LoadGenerator Generator
+@inject BackendControl Backend
+
+<div class="lab">
+    <header class="topbar">
+        <h1>Laboratorio di resilienza</h1>
+        <div class="actions">
+            <button class="action primary" @onclick="() => Generator.Running = !Generator.Running">
+                @(Generator.Running ? "Ferma il traffico" : "Avvia il traffico")
+            </button>
+            <button class="action" disabled="@(!Generator.Running || Generator.SpikeActive)" @onclick="Generator.TriggerSpike">
+                @(Generator.SpikeActive ? "Picco in corso" : "Picco di traffico")
+            </button>
+            <button class="action quiet" @onclick="Stats.Reset">Azzera i grafici</button>
+        </div>
+    </header>
+
+    @if (!Backend.BackendReachable)
+    {
+        <p class="banner" role="alert">
+            Lab.Backend non risponde su http://localhost:5090. Avvialo con <code>dotnet run --project Lab.Backend</code>.
+        </p>
+    }
+
+    <aside class="desk">
+        <section class="control">
+            <h2>Traffico</h2>
+            <p class="readout">
+                <strong>@Generator.EffectiveRequestsPerSecond</strong> richieste al secondo
+                @if (Generator.SpikeActive)
+                {
+                    <span class="spike">picco ×@LoadGenerator.SpikeMultiplier</span>
+                }
+            </p>
+            <input type="range" min="10" max="@LoadGenerator.MaxRequestsPerSecond" step="10" aria-label="Richieste al secondo"
+                   value="@Generator.RequestsPerSecond" @oninput="e => Generator.RequestsPerSecond = int.Parse((string)e.Value!)" />
+        </section>
+
+        <section class="control">
+            <h2>Pipeline di resilienza</h2>
+            <div class="lever" role="radiogroup" aria-label="Pipeline di resilienza">
+                @foreach (var kind in Enum.GetValues<PipelineKind>())
+                {
+                    <button role="radio" aria-checked="@(Generator.Pipeline == kind ? "true" : "false")" @onclick="() => Generator.Pipeline = kind">
+                        @Pipelines.Label(kind)
+                    </button>
+                }
+            </div>
+            <p class="explain">@Pipelines.Describe(Generator.Pipeline)</p>
+        </section>
+
+        <section class="control">
+            <h2>Guasto del backend</h2>
+            <div class="lever" role="radiogroup" aria-label="Guasto del backend">
+                @foreach (var mode in Enum.GetValues<FaultMode>())
+                {
+                    <button role="radio" aria-checked="@(Fault.Mode == mode ? "true" : "false")" @onclick="() => Backend.ApplyAsync(Fault with { Mode = mode })">
+                        @FaultLabel(mode)
+                    </button>
+                }
+            </div>
+
+            @switch (Fault.Mode)
+            {
+                case FaultMode.TransientErrors:
+                    <p class="readout"><strong>@Fault.ErrorRate.ToString("P0", Italian)</strong> delle risposte è un errore</p>
+                    <input type="range" min="5" max="100" step="5" aria-label="Percentuale di errori" value="@((int)Math.Round(Fault.ErrorRate * 100))"
+                           @onchange="e => Backend.ApplyAsync(Fault with { ErrorRate = Read(e) / 100.0 })" />
+                    break;
+                case FaultMode.Slow:
+                    <p class="readout"><strong>@Fault.LatencyMs.ToString("N0", Italian) ms</strong> per ogni risposta</p>
+                    <input type="range" min="200" max="5000" step="100" aria-label="Latenza del backend" value="@Fault.LatencyMs"
+                           @onchange="e => Backend.ApplyAsync(Fault with { LatencyMs = Read(e) })" />
+                    break;
+                case FaultMode.Overloaded:
+                    <p class="readout">regge <strong>@Fault.CapacityPerSecond</strong> richieste al secondo</p>
+                    <input type="range" min="20" max="300" step="10" aria-label="Capacità del backend" value="@Fault.CapacityPerSecond"
+                           @onchange="e => Backend.ApplyAsync(Fault with { CapacityPerSecond = Read(e) })" />
+                    break;
+                default:
+                    <p class="explain">@(Fault.Mode == FaultMode.Healthy ? "Risponde sempre, in circa 20 ms." : "Risponde sempre 503, subito.")</p>
+                    break;
+            }
+        </section>
+    </aside>
+
+    <main class="instruments">
+        <dl class="tiles">
+            <div class="tile">
+                <dt>Richieste riuscite</dt>
+                <dd><span class="dot @SuccessState"></span>@SuccessText</dd>
+            </div>
+            <div class="tile">
+                <dt>Attesa dell'utente (p95)</dt>
+                <dd>@LatencyText</dd>
+            </div>
+            <div class="tile">
+                <dt>Chiamate per richiesta</dt>
+                <dd>@MultiplierText</dd>
+            </div>
+            <div class="tile">
+                <dt>Circuit breaker</dt>
+                <dd><span class="dot @CircuitState"></span>@CircuitText</dd>
+            </div>
+            <div class="tile">
+                <dt>Retry negati dal budget</dt>
+                <dd>@BudgetText</dd>
+            </div>
+        </dl>
+
+        <div class="charts">
+            <StackedBars Title="Cosa vede l'utente, richieste al secondo" Points="_points" Series="OutcomeSeries" />
+            <LineChart Title="Quanto aspetta l'utente, millisecondi" Points="_points" Series="LatencySeries" Unit="ms" />
+            <LineChart Title="Cosa arriva al backend, al secondo" Points="_points" Series="LoadSeries" />
+
+            <section class="watch">
+                <h3>Cosa guardare</h3>
+                <p>@Hint(Generator.Pipeline, Fault.Mode)</p>
+                <p class="inflight">Richieste in volo in questo momento: <strong>@Generator.InFlight.ToString("N0", Italian)</strong></p>
+            </section>
+        </div>
+    </main>
+</div>
+
+@code {
+    private static readonly CultureInfo Italian = CultureInfo.GetCultureInfo("it-IT");
+
+    // Esiti: sono stati, quindi usano i colori di stato (e sempre con il nome accanto).
+    private static readonly ChartSeries[] OutcomeSeries =
+    [
+        new("Riuscite", "--status-good", point => point.Ok),
+        new("Fallite", "--status-critical", point => point.Failed),
+        new("Rifiutate dalla pipeline", "--status-warning", point => point.Rejected)
+    ];
+
+    private static readonly ChartSeries[] LatencySeries =
+    [
+        new("Mediana", "--series-1", point => point.P50),
+        new("95° percentile", "--series-2", point => point.P95)
+    ];
+
+    private static readonly ChartSeries[] LoadSeries =
+    [
+        new("Richieste degli utenti", "--series-1", point => point.Started),
+        new("Chiamate al backend", "--series-2", point => point.Attempts),
+        new("Servite dal backend", "--series-3", point => point.BackendServed)
+    ];
+
+    private readonly CancellationTokenSource _stop = new();
+    private IReadOnlyList<SecondPoint> _points = [];
+
+    private FaultSettings Fault => Backend.Settings;
+
+    // I riquadri riassumono gli ultimi 5 secondi.
+    private SecondPoint[] Recent => _points.TakeLast(5).ToArray();
+
+    private double? SuccessRatio
+    {
+        get
+        {
+            var done = Recent.Sum(point => point.Ok + point.Failed + point.Rejected);
+            return done == 0 ? null : (double)Recent.Sum(point => point.Ok) / done;
+        }
+    }
+
+    private string SuccessText => SuccessRatio is { } ratio ? ratio.ToString("P0", Italian) : "–";
+    private string SuccessState => SuccessRatio switch { null => "idle", >= 0.99 => "good", >= 0.9 => "warning", _ => "critical" };
+
+    private string LatencyText
+    {
+        get
+        {
+            var busy = Recent.Where(point => point.Ok + point.Failed + point.Rejected > 0).ToArray();
+            return busy.Length == 0 ? "–" : $"{busy.Average(point => point.P95).ToString("N0", Italian)} ms";
+        }
+    }
+
+    private string MultiplierText
+    {
+        get
+        {
+            var started = Recent.Sum(point => point.Started);
+            return started == 0 ? "–" : $"×{((double)Recent.Sum(point => point.Attempts) / started).ToString("0.0", Italian)}";
+        }
+    }
+
+    private string BudgetText => Generator.Pipeline is PipelineKind.RetryWithBudget or PipelineKind.StandardWithBudget
+        ? $"{Recent.Average(point => (double)point.BudgetExhausted).ToString("N0", Italian)}/s"
+        : "non c'è";
+
+    private string CircuitText => Stats.GetCircuit(Generator.Pipeline) switch
+    {
+        Engine.CircuitState.Closed => "Chiuso",
+        Engine.CircuitState.Open => "Aperto",
+        Engine.CircuitState.HalfOpen => "Semiaperto",
+        _ => "non c'è"
+    };
+
+    private string CircuitState => Stats.GetCircuit(Generator.Pipeline) switch
+    {
+        Engine.CircuitState.Closed => "good",
+        Engine.CircuitState.Open => "critical",
+        Engine.CircuitState.HalfOpen => "warning",
+        _ => "idle"
+    };
+
+    protected override void OnInitialized()
+    {
+        _points = Stats.Snapshot();
+        _ = RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_stop.Token))
+            {
+                _points = Stats.Snapshot();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // la pagina è stata chiusa
+        }
+    }
+
+    public void Dispose()
+    {
+        _stop.Cancel();
+        _stop.Dispose();
+    }
+
+    private static int Read(ChangeEventArgs e) => int.Parse((string)e.Value!, CultureInfo.InvariantCulture);
+
+    private static string FaultLabel(FaultMode mode) => mode switch
+    {
+        FaultMode.Healthy => "Sano",
+        FaultMode.TransientErrors => "Errori transitori",
+        FaultMode.Slow => "Lento",
+        FaultMode.Down => "Giù",
+        FaultMode.Overloaded => "Sovraccarico",
+        _ => mode.ToString()
+    };
+
+    private static string Hint(PipelineKind pipeline, FaultMode fault)
+    {
+        var retries = pipeline is not PipelineKind.None;
+        var standard = pipeline is PipelineKind.Standard or PipelineKind.StandardWithBudget;
+        var budget = pipeline is PipelineKind.RetryWithBudget or PipelineKind.StandardWithBudget;
+
+        return fault switch
+        {
+            FaultMode.Healthy =>
+                "Il backend sta bene: nessuna pipeline fa differenza. Scegli un guasto per vedere a cosa serve la resilienza.",
+
+            FaultMode.TransientErrors when !retries =>
+                "Ogni errore del servizio arriva dritto all'utente: la quota di richieste fallite è la stessa del guasto.",
+            FaultMode.TransientErrors when budget =>
+                "Il budget lascia ritentare solo il 10% delle richieste. Se gli errori sono di più, una parte torna all'utente: abbassa la percentuale di errori sotto il 10% e spariscono.",
+            FaultMode.TransientErrors =>
+                "I retry assorbono gli errori e l'utente non li vede più. Il prezzo: qualche chiamata in più al backend e un 95° percentile più alto.",
+
+            FaultMode.Slow when standard =>
+                "Il timeout per tentativo taglia ogni chiamata a 1 secondo. Dopo abbastanza timeout il circuit breaker si apre e le richieste falliscono subito, invece di accodarsi.",
+            FaultMode.Slow =>
+                "Non c'è nessun timeout: ogni utente aspetta quanto il servizio, e le richieste in volo si accumulano.",
+
+            FaultMode.Down when standard =>
+                "Il circuit breaker si apre: le richieste vengono rifiutate subito e al backend non arriva quasi più nulla. Ogni 5 secondi passa una richiesta di prova.",
+            FaultMode.Down when budget =>
+                "Il budget ferma i retry al 10% delle richieste: le chiamate al backend tornano vicine a una per richiesta.",
+            FaultMode.Down when retries =>
+                "Ogni richiesta diventa 4 chiamate. Stiamo quadruplicando il carico su un servizio che è già a terra.",
+            FaultMode.Down =>
+                "Tutte le richieste falliscono, ma almeno il backend riceve una sola chiamata per richiesta.",
+
+            FaultMode.Overloaded when standard =>
+                "Premi «Picco di traffico». Il circuit breaker fa da valvola: stacca il carico, lascia respirare il backend e poi si richiude.",
+            FaultMode.Overloaded when budget =>
+                "Premi «Picco di traffico» e aspetta che finisca. I retry non possono superare il 10%, quindi il backend si riprende da solo in pochi secondi.",
+            FaultMode.Overloaded when retries =>
+                "Premi «Picco di traffico» e aspetta che finisca. Il traffico torna normale ma il backend resta giù: sono i nostri retry a tenerlo giù.",
+            FaultMode.Overloaded =>
+                "Sotto la capacità va tutto bene. Premi «Picco di traffico»: durante il picco il backend crolla, poi si riprende da solo.",
+
+            _ => ""
+        };
+    }
+}

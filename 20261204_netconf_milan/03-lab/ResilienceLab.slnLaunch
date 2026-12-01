@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Laboratorio: backend + dashboard",
+    "Projects": [
+      {
+        "Path": "Lab.Backend\\Lab.Backend.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "Lab.Dashboard\\Lab.Dashboard.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

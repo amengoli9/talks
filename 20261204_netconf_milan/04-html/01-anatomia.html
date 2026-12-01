@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomia della pipeline standard</title>
+<style>
+/* Pagina autonoma: nessuna risorsa esterna, funziona senza rete. */
+:root {
+    color-scheme: light;
+    --page: #e8ecf1;
+    --surface: #fcfcfb;
+    --ink: #14171c;
+    --ink-2: #4c5562;
+    --line: #d2d8df;
+
+    /* un colore per strato: sempre nello stesso ordine, dall'esterno all'interno */
+    --l1: #2a78d6;
+    --l2: #eb6834;
+    --l3: #1baf7a;
+    --l4: #eda100;
+    --l5: #e87ba4;
+
+    --display: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --code: "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --page: #0d0f12;
+        --surface: #1a1a19;
+        --ink: #f0efec;
+        --ink-2: #c3c2b7;
+        --line: #33363b;
+        --l1: #3987e5;
+        --l2: #d95926;
+        --l3: #199e70;
+        --l4: #c98500;
+        --l5: #d55181;
+    }
+}
+
+* { box-sizing: border-box; }
+h1, h2, h3, p, dl, dd, pre { margin: 0; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--page);
+    color: var(--ink);
+    font: 20px/1.45 var(--body);
+}
+
+header, footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1rem 1.5rem;
+}
+
+h1 { font: 600 2.1rem/1.1 var(--display); }
+
+nav a {
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 0.2em;
+    margin-left: 1.5rem;
+}
+
+main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1.25rem;
+    padding: 0 1.5rem;
+    align-items: stretch;
+}
+
+/* ---------- gli strati ---------- */
+
+.onion {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 1.25rem;
+    background: var(--surface);
+    border-radius: 0.6rem;
+}
+
+.arrow {
+    flex: none;
+    width: 5.2rem;
+    text-align: center;
+    color: var(--ink-2);
+    font-size: 0.95rem;
+    line-height: 1.2;
+}
+
+.arrow svg { display: block; width: 100%; height: 1.4rem; margin: 0.2rem 0; }
+.arrow path { fill: none; stroke: var(--ink-2); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.layer {
+    flex: 1;
+    border: 0.3rem solid var(--c);
+    border-radius: 0.9rem;
+    padding: 0 clamp(0.7rem, 1.2vw, 1.3rem) clamp(0.7rem, 1.2vw, 1.3rem);
+    background: var(--surface);
+    transition: border-color 0.25s, box-shadow 0.25s;
+}
+
+.layer > button {
+    display: block;
+    width: 100%;
+    padding: 0.55rem 0.2rem 0.6rem;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 600 clamp(1.15rem, 1.6vw, 1.5rem)/1.2 var(--display);
+    text-align: left;
+    cursor: pointer;
+}
+
+.layer > button .n {
+    display: inline-block;
+    min-width: 1.7em;
+    margin-right: 0.5rem;
+    padding: 0.05em 0;
+    border-radius: 0.3em;
+    background: var(--c);
+    color: #fff;
+    text-align: center;
+}
+
+/* giallo: il numero resta leggibile solo in scuro su chiaro */
+.layer[data-index="3"] > button .n { color: #14171c; }
+
+/* Con uno strato scelto gli altri si spengono. Niente opacity: gli strati sono annidati,
+   e l'opacità di uno strato esterno spegnerebbe anche quello scelto al suo interno. */
+.onion.has-selection .layer { border-color: color-mix(in srgb, var(--c) 26%, var(--surface)); }
+.onion.has-selection .layer > button { color: var(--ink-2); }
+.onion.has-selection .layer > button .n { background: color-mix(in srgb, var(--c) 40%, var(--surface)); }
+
+.onion.has-selection .layer.is-selected {
+    border-color: var(--c);
+    box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--c) 30%, transparent);
+}
+.onion.has-selection .layer.is-selected > button { color: var(--ink); }
+.onion.has-selection .layer.is-selected > button .n { background: var(--c); }
+
+.core {
+    padding: clamp(1.4rem, 3vw, 2.6rem) 1rem;
+    border-radius: 0.6rem;
+    background: var(--ink);
+    color: var(--surface);
+    text-align: center;
+    font: 600 1.3rem/1.25 var(--display);
+}
+
+.core small { display: block; font: 400 0.95rem/1.3 var(--body); opacity: 0.8; }
+
+/* ---------- la scheda ---------- */
+
+.detail {
+    padding: 1.5rem 1.75rem;
+    background: var(--surface);
+    border-radius: 0.6rem;
+    border-top: 0.6rem solid var(--c, var(--line));
+}
+
+.detail .where { color: var(--ink-2); }
+.detail h2 { font: 600 2.4rem/1.1 var(--display); margin: 0.2rem 0 0.8rem; }
+.detail h3 { font: 600 1.15rem/1.2 var(--display); margin: 1.3rem 0 0.3rem; }
+.detail .does { font-size: 1.35rem; line-height: 1.4; max-width: 34ch; }
+.detail .why { max-width: 40ch; }
+
+.defaults {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.5rem;
+}
+
+.defaults div { padding: 0.6rem 0.8rem; border: 2px solid var(--line); border-radius: 0.4rem; }
+.defaults dt { color: var(--ink-2); font-size: 0.9rem; }
+.defaults dd { font: 600 1.7rem/1.15 var(--display); }
+
+pre {
+    margin-top: 1.3rem;
+    padding: 0.8rem 1rem;
+    border-radius: 0.4rem;
+    background: var(--page);
+    font: 0.95rem/1.5 var(--code);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+footer { color: var(--ink-2); font-size: 0.95rem; }
+footer code { font: 1.05rem var(--code); color: var(--ink); }
+kbd { padding: 0.05em 0.4em; border: 1px solid var(--ink-2); border-radius: 0.25em; font: inherit; }
+
+:focus-visible { outline: 3px solid var(--l1); outline-offset: 3px; border-radius: 0.3rem; }
+
+@media (max-width: 1000px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+    .onion { flex-direction: column; }
+    .arrow { width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) { .layer { transition: none; } }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>Anatomia della pipeline standard</h1>
+    <nav>
+        <a href="index.html">Indice</a>
+        <a href="02-simulatore.html">Simulatore</a>
+    </nav>
+</header>
+
+<main>
+    <section class="onion" id="onion" aria-label="I cinque strati della pipeline standard">
+        <div class="arrow" aria-hidden="true">
+            richiesta
+            <svg viewBox="0 0 80 22"><path d="M4 11h70M64 3l10 8-10 8"/></svg>
+            <svg viewBox="0 0 80 22"><path d="M76 11H6M16 3L6 11l10 8"/></svg>
+            risposta
+        </div>
+
+        <div class="layer" data-index="0" style="--c: var(--l1)">
+            <button type="button"><span class="n">1</span>Rate limiter</button>
+            <div class="layer" data-index="1" style="--c: var(--l2)">
+                <button type="button"><span class="n">2</span>Timeout totale</button>
+                <div class="layer" data-index="2" style="--c: var(--l3)">
+                    <button type="button"><span class="n">3</span>Retry</button>
+                    <div class="layer" data-index="3" style="--c: var(--l4)">
+                        <button type="button"><span class="n">4</span>Circuit breaker</button>
+                        <div class="layer" data-index="4" style="--c: var(--l5)">
+                            <button type="button"><span class="n">5</span>Timeout per tentativo</button>
+                            <div class="core">Il servizio remoto<small>la chiamata HTTP vera</small></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+</main>
+
+<footer>
+    <code>builder.Services.AddHttpClient("catalogo").AddStandardResilienceHandler();</code>
+    <span><kbd>→</kbd> strato successivo &nbsp; <kbd>←</kbd> precedente &nbsp; <kbd>Esc</kbd> vista d'insieme</span>
+</footer>
+
+<script>
+// I valori sono i default di Microsoft.Extensions.Http.Resilience 11.0.1,
+// letti dalle opzioni registrate (vedi l'esempio 01.Standard).
+const LAYERS = [
+    {
+        name: "Rate limiter",
+        does: "Limita quante richieste possono essere in corso nello stesso momento. Quelle in più vengono rifiutate subito.",
+        defaults: [["Richieste contemporanee", "1.000"], ["Posti in coda", "0"]],
+        why: "È il più esterno: se siamo già pieni, la richiesta non deve consumare nient'altro. Protegge soprattutto chi chiama.",
+        code: "options.RateLimiter.DefaultRateLimiterOptions.PermitLimit = 1000;"
+    },
+    {
+        name: "Timeout totale",
+        does: "Dà un tempo massimo a tutta la richiesta, compresi i retry e le attese tra un tentativo e l'altro.",
+        defaults: [["Tempo massimo", "30 s"]],
+        why: "Sta fuori dal retry: chi chiama aspetta al massimo 30 secondi, qualunque cosa succeda negli strati più interni.",
+        code: "options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(30);"
+    },
+    {
+        name: "Retry",
+        does: "Se un tentativo fallisce per un errore transitorio, riprova: risposte 5xx, 408, 429, timeout ed errori di rete.",
+        defaults: [["Tentativi in più", "3"], ["Attesa base", "2 s"], ["Backoff", "esponenziale"], ["Jitter", "sì"]],
+        why: "Sta fuori dal circuit breaker e dal timeout per tentativo: ogni nuovo tentativo ripassa da tutti e due.",
+        code: "options.Retry.MaxRetryAttempts = 3;\noptions.Retry.Delay = TimeSpan.FromSeconds(2);"
+    },
+    {
+        name: "Circuit breaker",
+        does: "Conta gli errori. Se sono troppi smette di chiamare il servizio per un po': le richieste falliscono subito.",
+        defaults: [["Soglia di errori", "10%"], ["Su almeno", "100 richieste"], ["Finestra", "30 s"], ["Resta aperto", "5 s"]],
+        why: "Sta dentro il retry: vede ogni singolo tentativo, quindi conta gli errori veri. E quando è aperto ferma anche i retry.",
+        code: "options.CircuitBreaker.FailureRatio = 0.1;\noptions.CircuitBreaker.MinimumThroughput = 100;"
+    },
+    {
+        name: "Timeout per tentativo",
+        does: "Dà un tempo massimo a ogni singolo tentativo. Se scade, quel tentativo è fallito e il retry può riprovare.",
+        defaults: [["Tempo massimo", "10 s"]],
+        why: "È il più interno, a contatto con la chiamata: un servizio che non risponde non deve tenere bloccato un tentativo per sempre.",
+        code: "options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(10);"
+    }
+];
+
+const onion = document.getElementById("onion");
+const detail = document.getElementById("detail");
+const layerElements = [...onion.querySelectorAll(".layer")];
+let selected = -1;   // -1 = vista d'insieme
+
+function render() {
+    onion.classList.toggle("has-selection", selected >= 0);
+    layerElements.forEach((element, index) => {
+        element.classList.toggle("is-selected", index === selected);
+        element.querySelector("button").setAttribute("aria-pressed", index === selected);
+    });
+
+    if (selected < 0) {
+        detail.style.removeProperty("--c");
+        detail.innerHTML = `
+            <p class="where">Vista d'insieme</p>
+            <h2>Cinque strati, uno dentro l'altro</h2>
+            <p class="does">La richiesta li attraversa tutti prima di arrivare al servizio, e li riattraversa al ritorno.</p>
+            <h3>Come leggerla</h3>
+            <p class="why">Ogni strato vede solo quello che gli sta dentro. Per questo l'ordine conta: scegli uno strato per vedere cosa fa e perché sta proprio lì.</p>`;
+        return;
+    }
+
+    const layer = LAYERS[selected];
+    detail.style.setProperty("--c", `var(--l${selected + 1})`);
+    detail.innerHTML = `
+        <p class="where">Strato ${selected + 1} di ${LAYERS.length}, dall'esterno</p>
+        <h2>${layer.name}</h2>
+        <p class="does">${layer.does}</p>
+        <h3>Valori di default</h3>
+        <dl class="defaults">${layer.defaults.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>
+        <h3>Perché sta qui</h3>
+        <p class="why">${layer.why}</p>
+        <pre><code>${layer.code}</code></pre>`;
+}
+
+function select(index) {
+    selected = Math.max(-1, Math.min(LAYERS.length - 1, index));
+    render();
+}
+
+layerElements.forEach((element, index) => {
+    element.querySelector("button").addEventListener("click", () => select(selected === index ? -1 : index));
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") { select(selected + 1); event.preventDefault(); }
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") { select(selected - 1); event.preventDefault(); }
+    else if (event.key === "Escape") select(-1);
+    else if (event.key >= "1" && event.key <= "5") select(Number(event.key) - 1);
+});
+
+render();
+</script>
+</body>
+</html>

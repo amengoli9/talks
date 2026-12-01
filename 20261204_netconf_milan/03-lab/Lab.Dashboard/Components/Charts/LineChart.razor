@@ -1,0 +1,73 @@
+@* Linee, un punto per secondo. Tutte le serie condividono lo stesso asse. *@
+
+<figure class="chart">
+    <figcaption>
+        <h3>@Title</h3>
+        <ul class="legend">
+            @foreach (var series in Series)
+            {
+                <li><span class="swatch line" style="background: var(@series.Color)"></span>@series.Label</li>
+            }
+        </ul>
+    </figcaption>
+
+    <svg viewBox="0 0 @ChartMath.Width @ChartMath.Height" role="img" aria-label="@Title">
+        @foreach (var tick in new[] { 0.0, _max / 2, _max })
+        {
+            @* Il <g> serve a Razor: un <text> SVG direttamente dentro un ciclo verrebbe scambiato per la sua direttiva. *@
+            <g>
+                <line class="@(tick == 0 ? "baseline" : "grid")" x1="@ChartMath.Left" x2="@(ChartMath.Width - ChartMath.Right)"
+                      y1="@ChartMath.Px(ChartMath.Y(tick, _max))" y2="@ChartMath.Px(ChartMath.Y(tick, _max))" />
+                <text class="tick" x="@(ChartMath.Left - 6)" y="@ChartMath.Px(ChartMath.Y(tick, _max) + 4)" text-anchor="end">@ChartMath.Number(tick)</text>
+            </g>
+        }
+
+        @* In ordine inverso: la prima serie della legenda resta sopra le altre. *@
+        @foreach (var series in Series.Reverse())
+        {
+            <polyline class="series" stroke="var(@series.Color)" points="@Path(series)" />
+        }
+
+        @* I pallini finali si disegnano dopo tutte le linee: l'anello color superficie li stacca da ciò che attraversano. *@
+        @if (Points.Count > 0)
+        {
+            @foreach (var series in Series.Reverse())
+            {
+                <circle class="end-dot" cx="@ChartMath.Px(X(Points.Count - 1))" cy="@ChartMath.Px(ChartMath.Y(series.Value(Points[^1]), _max))" r="4.5" fill="var(@series.Color)" />
+            }
+        }
+
+        @for (var i = 0; i < Points.Count; i++)
+        {
+            <rect class="hit" x="@ChartMath.Px(X(i) - _step / 2)" y="@ChartMath.Top" width="@ChartMath.Px(_step)" height="@ChartMath.PlotHeight">
+                <title>@Tooltip(i, Points[i])</title>
+            </rect>
+        }
+
+        <text class="tick" x="@ChartMath.Left" y="@(ChartMath.Height - 5)">60 s fa</text>
+        <text class="tick" x="@(ChartMath.Width - ChartMath.Right)" y="@(ChartMath.Height - 5)" text-anchor="end">adesso</text>
+    </svg>
+</figure>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public IReadOnlyList<SecondPoint> Points { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<ChartSeries> Series { get; set; } = [];
+    [Parameter] public string Unit { get; set; } = "";
+
+    private double _max = 10, _step = 1;
+
+    protected override void OnParametersSet()
+    {
+        _max = ChartMath.NiceMax(Points.Count == 0 ? 0 : Points.Max(point => Series.Max(series => series.Value(point))));
+        _step = (double)(ChartMath.PlotWidth - 6) / Math.Max(1, Points.Count - 1);
+    }
+
+    private double X(int index) => ChartMath.Left + index * _step;
+
+    private string Path(ChartSeries series) =>
+        string.Join(" ", Points.Select((point, index) => $"{ChartMath.Px(X(index))},{ChartMath.Px(ChartMath.Y(series.Value(point), _max))}"));
+
+    private string Tooltip(int index, SecondPoint point) =>
+        $"{ChartMath.Ago(index, Points.Count)}: " + string.Join(", ", Series.Select(series => $"{series.Label.ToLowerInvariant()} {ChartMath.Number(series.Value(point))} {Unit}".TrimEnd()));
+}

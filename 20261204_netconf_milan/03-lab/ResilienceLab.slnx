@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Talk/">
+    <File Path="ResilienceLab.slnLaunch" />
+  </Folder>
+  <Project Path="Lab.Backend/Lab.Backend.csproj" />
+  <Project Path="Lab.Dashboard/Lab.Dashboard.csproj" />
+</Solution>

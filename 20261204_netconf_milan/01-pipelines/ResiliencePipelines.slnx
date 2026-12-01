@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/Talk/">
+    <File Path="ResiliencePipelines.slnLaunch" />
+  </Folder>
+  <Project Path="FlakyApi/FlakyApi.csproj" />
+  <Project Path="01.Standard/01.Standard.csproj" />
+  <Project Path="02.StandardCustomized/02.StandardCustomized.csproj" />
+  <Project Path="03.CustomPipeline/03.CustomPipeline.csproj" />
+  <Project Path="04.NonHttp/04.NonHttp.csproj" />
+  <Project Path="05.Hedging/05.Hedging.csproj" />
+  <Project Path="06.RetryBudget/06.RetryBudget.csproj" />
+</Solution>

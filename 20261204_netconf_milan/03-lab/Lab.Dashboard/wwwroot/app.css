@@ -1,0 +1,280 @@
+/* Laboratorio di resilienza: una plancia strumenti da proiettare.
+   Solo caratteri di sistema e nessuna risorsa esterna: deve funzionare senza rete. */
+
+:root {
+    color-scheme: light;
+
+    --page: #e8ecf1;
+    --surface: #fcfcfb;
+    --ink: #14171c;
+    --ink-2: #4c5562;
+    --muted: #7f8791;
+    --line: #d2d8df;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+
+    /* serie dei grafici (identità) */
+    --series-1: #2a78d6;
+    --series-2: #eb6834;
+    --series-3: #1baf7a;
+
+    /* stati (mai usati come colore di una serie qualsiasi) */
+    --status-good: #0ca30c;
+    --status-warning: #fab219;
+    --status-critical: #d03b3b;
+
+    --display: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+
+        --page: #0d0f12;
+        --surface: #1a1a19;
+        --ink: #f0efec;
+        --ink-2: #c3c2b7;
+        --muted: #898781;
+        --line: #33363b;
+        --grid: #2c2c2a;
+        --axis: #383835;
+
+        --series-1: #3987e5;
+        --series-2: #d95926;
+        --series-3: #199e70;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 17px/1.45 var(--body);
+}
+
+h1, h2, h3, p, dl, dd, figure, ul { margin: 0; padding: 0; }
+
+.lab {
+    display: grid;
+    grid-template-columns: 22rem minmax(0, 1fr);
+    grid-template-areas: "top top" "banner banner" "desk instruments";
+    gap: 1rem 1.25rem;
+    max-width: 120rem;
+    margin: 0 auto;
+    padding: 1rem 1.25rem 1.5rem;
+}
+
+/* ---------- barra in alto ---------- */
+
+.topbar {
+    grid-area: top;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+}
+
+.topbar h1 {
+    font: 600 2rem/1.1 var(--display);
+    letter-spacing: 0.01em;
+}
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.action {
+    font: 600 1.05rem/1 var(--body);
+    padding: 0.8rem 1.2rem;
+    border: 2px solid var(--ink);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.action.primary { background: var(--ink); color: var(--surface); }
+.action.quiet { border-color: var(--line); color: var(--ink-2); }
+.action:disabled { opacity: 0.4; cursor: default; }
+
+.banner {
+    grid-area: banner;
+    padding: 0.8rem 1rem;
+    border-left: 0.5rem solid var(--status-critical);
+    background: var(--surface);
+    font-weight: 600;
+}
+
+.banner code { font-weight: 400; }
+
+/* ---------- la plancia: le leve ---------- */
+
+.desk {
+    grid-area: desk;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.control {
+    padding: 0.8rem 1rem 0.9rem;
+    background: var(--surface);
+    border-radius: 0.5rem;
+}
+
+.control h2 {
+    font: 600 1.25rem/1.2 var(--display);
+    margin-bottom: 0.5rem;
+}
+
+.lever { display: grid; gap: 0.3rem; }
+
+.lever button {
+    font: 500 1.05rem/1.2 var(--body);
+    text-align: left;
+    padding: 0.5rem 0.8rem;
+    border: 2px solid var(--line);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.lever button:hover { border-color: var(--ink-2); }
+
+.lever button[aria-checked="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--surface);
+    font-weight: 700;
+}
+
+.explain {
+    margin-top: 0.8rem;
+    color: var(--ink-2);
+    font-size: 0.98rem;
+    max-width: 38ch;
+}
+
+.readout { margin-top: 0.8rem; color: var(--ink-2); }
+.control > .readout:first-of-type { margin-top: 0; }
+.readout strong { font: 600 1.6rem/1 var(--display); color: var(--ink); }
+
+.spike {
+    margin-left: 0.5rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 0.3rem;
+    background: var(--ink);
+    color: var(--surface);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+input[type="range"] {
+    width: 100%;
+    margin-top: 0.6rem;
+    accent-color: var(--ink);
+}
+
+:focus-visible { outline: 3px solid var(--series-1); outline-offset: 2px; }
+
+/* ---------- gli strumenti ---------- */
+
+.instruments {
+    grid-area: instruments;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.tile {
+    padding: 0.9rem 1.1rem 1rem;
+    background: var(--surface);
+    border-radius: 0.5rem;
+}
+
+.tile dt { color: var(--ink-2); font-size: 0.98rem; }
+
+.tile dd {
+    margin-top: 0.3rem;
+    font: 600 clamp(1.5rem, 2.3vw, 2.3rem)/1.1 var(--display);
+    white-space: nowrap;
+}
+
+.dot {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-right: 0.55rem;
+    border-radius: 50%;
+    vertical-align: 0.12em;
+    background: var(--line);
+}
+
+.dot.good { background: var(--status-good); }
+.dot.warning { background: var(--status-warning); }
+.dot.critical { background: var(--status-critical); }
+
+.charts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.chart, .watch {
+    padding: 1rem 1.1rem;
+    background: var(--surface);
+    border-radius: 0.5rem;
+}
+
+.chart h3, .watch h3 { font: 600 1.2rem/1.2 var(--display); }
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.2rem;
+    margin: 0.4rem 0 0.5rem;
+    list-style: none;
+    color: var(--ink-2);
+    font-size: 0.98rem;
+}
+
+.swatch {
+    display: inline-block;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin-right: 0.4rem;
+    border-radius: 2px;
+}
+
+.swatch.line { height: 3px; width: 1.2rem; vertical-align: 0.3em; border-radius: 2px; }
+
+.chart svg { display: block; width: 100%; height: auto; }
+
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; }
+.chart .tick { fill: var(--muted); font: 14px var(--body); font-variant-numeric: tabular-nums; }
+.chart .hit { fill: transparent; }
+.chart .series { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .end-dot { stroke: var(--surface); stroke-width: 2; }
+
+.watch p { margin-top: 0.6rem; font-size: 1.3rem; line-height: 1.4; max-width: 46ch; }
+.watch .inflight { font-size: 1rem; color: var(--ink-2); }
+.watch .inflight strong { color: var(--ink); }
+
+/* ---------- schermi stretti ---------- */
+
+@media (max-width: 1100px) {
+    .lab { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "banner" "desk" "instruments"; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .charts { grid-template-columns: minmax(0, 1fr); }
+}

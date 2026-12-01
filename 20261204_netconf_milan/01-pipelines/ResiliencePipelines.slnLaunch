@@ -1,0 +1,76 @@
+[
+  {
+    "Name": "01 - Standard",
+    "Projects": [
+      {
+        "Path": "FlakyApi\\FlakyApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "01.Standard\\01.Standard.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "02 - Standard personalizzata",
+    "Projects": [
+      {
+        "Path": "FlakyApi\\FlakyApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "02.StandardCustomized\\02.StandardCustomized.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "03 - Pipeline su misura",
+    "Projects": [
+      {
+        "Path": "FlakyApi\\FlakyApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "03.CustomPipeline\\03.CustomPipeline.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "04 - Senza HttpClient",
+    "Projects": [
+      {
+        "Path": "04.NonHttp\\04.NonHttp.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "05 - Hedging",
+    "Projects": [
+      {
+        "Path": "FlakyApi\\FlakyApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "05.Hedging\\05.Hedging.csproj",
+        "Action": "Start"
+      }
+    ]
+  },
+  {
+    "Name": "06 - Retry budget",
+    "Projects": [
+      {
+        "Path": "FlakyApi\\FlakyApi.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "06.RetryBudget\\06.RetryBudget.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]
